@@ -13,6 +13,18 @@ Needs: Blender 4.2+ (scripts default to `/Applications/Blender.app`; set `BLENDE
 the designer's open Blender, the Blender MCP server (official Blender Lab server, tools `mcp__blender__*`). Without
 MCP, run the same build scripts headless: `"$BLENDER" -b --factory-startup --python build_x.py`.
 
+## The project's style
+
+Before the first model in a project, look for `art/style.md`. It holds what keeps every model in one family: the
+game camera's angle, how big things are in play, the unit scale, the shape language (a shared lean angle, a poly
+budget), what each colour means, and the export format and folder.
+- If there is none, ask the designer for these in one short round. Offer the defaults in
+  `SKILL_DIR/style-template.md` for anything they don't care about yet. Write the answers to `art/style.md`.
+- Read it before every model, and build to it: the colour roles, the lean angle, the `game_size_strip` heights,
+  `view_cameras(pitch=...)`.
+- When the designer sets a new rule in passing ("orange is armour from now on", "bosses can be twice that size"),
+  add it to the file and say so in one line.
+
 ## Where things go in the user's project
 
 Ask once, then keep to it (and note it in the project's CLAUDE.md):
@@ -60,6 +72,9 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
      - `mk.block` makes boxes whose walls lean. One shared lean angle makes a set of models read as one family.
      - `mk.profile_prism` extrudes an outline traced from the sketch.
      - `mk.cylinder` makes 6–10 segments.
+     - `mk.lathe` turns a profile into domes, pods, stumps and eyes in sockets.
+     - `mk.tube` follows a path for tails, horns, tentacles and cables, tapering if you like.
+     - `mk.chain` builds a jointed limb or tail as parented segments, so bending one joint carries the rest.
      - `mk.bevel` and `mk.mirror_x` add modifiers.
      - `mk.merge` and `mk.move`/`mk.rotate` combine and place pieces.
    - Keep it low poly: a small enemy is 300–500 triangles, a boss a few thousand.
@@ -89,8 +104,14 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
    - Objects named `_…` or in a collection named Cameras, Helpers or FX stay out of the export: use them for
      floors, guides and preview effects. Markers (`Muzzle…`, `Socket…` empties) go in.
    - Animation goes in as one clip.
-7. **Check it where it will be used.** Open the glb in the engine, the usdz in Quick Look (it opens on an iPhone
-   from Files or Messages), or the Swift model in the Metal viewer from this skill's repository.
+7. **Check it where it will be used.**
+   - Open the glb in the engine.
+   - Open the usdz in Quick Look. It opens on an iPhone from Files or Messages.
+   - Or use the web viewer of this skill's repository
+     (https://svuorit.github.io/postit-to-low-poly-game-model/viewer/). Drop the glb on it to see the animation,
+     Close-up and Game size, glow, and markers.
+   - The glb carries baked ambient occlusion in its vertex colours, so creases read in any engine that multiplies
+     them in.
 
 ## Working with a designer
 

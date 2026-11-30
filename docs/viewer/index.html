@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Low-poly model viewer</title>
+<meta name="description" content="Look at a low-poly game model (.glb) in close-up and at the size it is played at, with its animation.">
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(28, 30, 40, 0.78);
+    --panel-on: rgba(120, 124, 140, 0.55);
+    --text: #f1f2f5;
+    --muted: #9a9daa;
+    --line: rgba(255, 255, 255, 0.08);
+    --accent: #ff5a6e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .top, .bottom { position: fixed; left: 0; right: 0; padding: 14px 16px; display: flex; gap: 10px;
+    align-items: center; pointer-events: none; }
+  .top { top: env(safe-area-inset-top); justify-content: space-between; }
+  .bottom { bottom: env(safe-area-inset-bottom); justify-content: center; flex-wrap: wrap; }
+  .top > *, .bottom > * { pointer-events: auto; }
+  select, .seg button, .btn { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 7px 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  select { font-size: 20px; font-weight: 600; padding: 4px 10px; max-width: 60vw; }
+  .meta { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .seg button { border: 0; background: transparent; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .seg button.on { background: var(--panel-on); }
+  .btn { cursor: pointer; }
+  .btn.on { background: var(--panel-on); }
+  .hint { position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    color: var(--muted); font-size: 13px; pointer-events: none; text-align: center; }
+  .drop { position: fixed; inset: 12px; border: 2px dashed var(--accent); border-radius: 16px; display: none;
+    align-items: center; justify-content: center; font-size: 18px; background: rgba(3, 4, 10, 0.6); pointer-events: none; }
+  .drop.show { display: flex; }
+  .err { color: var(--accent); }
+  label.btn input { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="top">
+  <select id="pick" aria-label="Model"></select>
+  <div class="meta" id="meta"></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="bottom">
+  <div class="seg" id="size">
+    <button data-v="close" class="on">Close-up</button><button data-v="game">Game size</button>
+  </div>
+  <div class="seg" id="light">
+    <button data-v="solid" class="on">Solid</button><button data-v="glow">Glow</button>
+  </div>
+  <button class="btn" id="turn" aria-pressed="true">Turn</button>
+  <button class="btn" id="markers" aria-pressed="false">Markers</button>
+  <label class="btn">Open .glb<input type="file" id="file" accept=".glb,.gltf"></label>
+</div>
+<div class="drop" id="drop">Drop a .glb to look at it</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+// Models that come with the page; any other .glb can be opened or dropped on the page.
+const MODELS = [
+  { name: "Turret", url: "models/turret.glb" },
+  { name: "Beacon", url: "models/beacon.glb" },
+];
+const GAME_PITCH = THREE.MathUtils.degToRad(30);   // how steeply the game's camera looks down (the skill's CamGame)
+const GAME_SIZE_PX = 56;                           // how tall a model is in play, roughly, in points
+const BG = new THREE.Color(0x03040a);
+
+const canvas = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = BG;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
+const controls = new OrbitControls(camera, canvas);
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.2;
+controls.minPolarAngle = 0.15;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+// Light: a soft sky, a warm key from the upper left and a cool rim from behind.
+scene.add(new THREE.HemisphereLight(0xc8d0ff, 0x101018, 0.55));
+const key = new THREE.DirectionalLight(0xfff2e6, 1.7); key.position.set(-3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x8ca6ff, 0.8); rim.position.set(3, 3, -5); scene.add(rim);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.45, 0.35, 0.92);   // strength, radius, threshold: only lights bloom
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const loader = new GLTFLoader();
+const clock = new THREE.Clock();
+const state = { size: "close", light: "solid", markers: false, radius: 1, center: new THREE.Vector3(), viewH: 2 };
+let model = null, mixer = null, floor = null, arrows = [];
+
+function setHint(text, error = false) {
+  const h = document.getElementById("hint");
+  h.textContent = text;
+  h.classList.toggle("err", error);
+}
+
+function clearModel() {
+  if (model) scene.remove(model);
+  if (floor) scene.remove(floor);
+  arrows = [];
+  mixer = null;
+}
+
+function load(url, name) {
+  setHint("Loading…");
+  loader.load(url, (gltf) => { show(gltf, name); setHint(""); },
+    undefined, (e) => setHint(`Couldn't load ${name}: ${e.message || e}`, true));
+}
+
+function show(gltf, name) {
+  clearModel();
+  model = gltf.scene;
+  let tris = 0;
+  model.traverse((o) => {
+    if (o.isMesh) {
+      // Flat faces: low-poly models read by their facets. Vertex colours carry the baked occlusion.
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      // Matte, like the game: a glossy flat face mirrors the lights and turns pale.
+      mats.forEach((m) => {
+        m.flatShading = true;
+        if ("roughness" in m) { m.roughness = Math.max(m.roughness, 0.8); m.metalness = 0; }
+        m.needsUpdate = true;
+      });
+      const g = o.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    }
+  });
+  scene.add(model);
+
+  // Frame what stands above the ground; the ground comes from the export (scene extras) or the model's foot.
+  const box = new THREE.Box3().setFromObject(model);
+  const groundY = model.userData.groundY ?? gltf.parser.json.scenes?.[0]?.extras?.groundY;
+  const size = box.getSize(new THREE.Vector3());
+  const r0 = Math.max(size.length() / 2, 0.01);
+  const floorY = groundY !== undefined ? groundY - 0.05 * r0 : box.min.y;
+  const shown = new THREE.Box3(new THREE.Vector3(box.min.x, Math.max(box.min.y, floorY), box.min.z), box.max);
+  state.center = shown.getCenter(new THREE.Vector3());
+  state.radius = Math.max(shown.getSize(new THREE.Vector3()).length() / 2, 0.01);
+  addFloor(floorY, state.radius);
+
+  // Markers: empties named Muzzle… or Socket… (where the game draws a shot or beam, or attaches something).
+  // Their Blender +Y is glTF's −Z.
+  model.traverse((o) => {
+    if (/^(muzzle|socket)/i.test(o.name) && !o.isMesh) {
+      const a = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(), state.radius * 0.45, 0xff5a6e,
+        state.radius * 0.12, state.radius * 0.06);
+      a.visible = state.markers;
+      o.add(a);
+      arrows.push(a);
+    }
+  });
+
+  if (gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(model);
+    gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+  }
+  document.getElementById("meta").innerHTML =
+    `${Math.round(tris)} tris${gltf.animations.length ? " · animated" : ""}${arrows.length ? ` · ${arrows.length} marker${arrows.length > 1 ? "s" : ""}` : ""}`;
+  resetView();
+}
+
+function addFloor(y, r) {
+  floor = new THREE.Group();
+  // A deck in the background colour hides what lies below the ground (a hatch's shaft), like a game's floor.
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(r * 40, r * 40), new THREE.MeshBasicMaterial({ color: BG }));
+  deck.rotation.x = -Math.PI / 2;
+  deck.position.y = y - 0.001;
+  floor.add(deck);
+  const step = niceStep(r * 0.4);
+  const cells = Math.round((r * 12) / step);
+  const grid = new THREE.GridHelper(step * cells, cells, 0x2a3550, 0x161c2c);
+  grid.position.set(state.center.x, y, state.center.z);
+  floor.add(grid);
+  scene.add(floor);
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const m = raw / p;
+  return p * (m < 2 ? 1 : m < 5 ? 2 : 5);
+}
+
+function resetView() {
+  const r = state.radius, c = state.center;
+  const yaw = -0.45;
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(GAME_PITCH), Math.sin(GAME_PITCH), Math.cos(yaw) * Math.cos(GAME_PITCH));
+  camera.position.copy(c).addScaledVector(dir, r * 20);
+  camera.near = r * 2; camera.far = r * 60;
+  controls.target.copy(c);
+  camera.zoom = 1;
+  layout();
+  controls.update();
+}
+
+function layout() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  bloom.setSize(w, h);
+  const aspect = w / h;
+  state.viewH = 2.9 * state.radius / Math.min(aspect, 1);
+  camera.top = state.viewH / 2; camera.bottom = -state.viewH / 2;
+  camera.left = -state.viewH / 2 * aspect; camera.right = state.viewH / 2 * aspect;
+  if (state.size === "game") {
+    // The model's height on screen ≈ GAME_SIZE_PX css pixels, whatever the window.
+    camera.zoom = GAME_SIZE_PX * state.viewH / (2 * state.radius * h);
+  }
+  camera.updateProjectionMatrix();
+}
+
+function setSize(v) {
+  state.size = v;
+  controls.enableZoom = v === "close";
+  camera.zoom = 1;
+  layout();
+  setHint(v === "game" ? `about ${GAME_SIZE_PX} pt, as in play` : "");
+}
+
+function seg(id, onPick) {
+  const el = document.getElementById(id);
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    onPick(b.dataset.v);
+  });
+}
+seg("size", setSize);
+seg("light", (v) => { state.light = v; });
+
+const turn = document.getElementById("turn");
+turn.addEventListener("click", () => {
+  controls.autoRotate = !controls.autoRotate;
+  turn.classList.toggle("on", controls.autoRotate);
+  turn.setAttribute("aria-pressed", controls.autoRotate);
+});
+turn.classList.add("on");
+const markers = document.getElementById("markers");
+markers.addEventListener("click", () => {
+  state.markers = !state.markers;
+  arrows.forEach((a) => { a.visible = state.markers; });
+  markers.classList.toggle("on", state.markers);
+  markers.setAttribute("aria-pressed", state.markers);
+});
+canvas.addEventListener("dblclick", resetView);
+
+const pick = document.getElementById("pick");
+function addOption(name, url) {
+  const o = document.createElement("option");
+  o.textContent = name; o.value = url;
+  pick.appendChild(o);
+  return o;
+}
+MODELS.forEach((m) => addOption(m.name, m.url));
+pick.addEventListener("change", () => load(pick.value, pick.selectedOptions[0].textContent));
+
+function openFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const name = file.name.replace(/\.(glb|gltf)$/i, "");
+  const o = addOption(name, url);
+  pick.value = o.value;
+  load(url, name);
+}
+document.getElementById("file").addEventListener("change", (e) => openFile(e.target.files[0]));
+const drop = document.getElementById("drop");
+addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("show"); });
+addEventListener("dragleave", (e) => { if (e.target === document.documentElement || e.clientX <= 0) drop.classList.remove("show"); });
+addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("show"); openFile(e.dataTransfer.files[0]); });
+addEventListener("resize", layout);
+
+const wanted = new URLSearchParams(location.search).get("model");
+const first = MODELS.find((m) => m.name.toLowerCase() === (wanted || "").toLowerCase()) || MODELS[0];
+pick.value = first.url;
+load(first.url, first.name);
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (mixer) mixer.update(dt);
+  controls.update();
+  if (state.light === "glow") composer.render(dt);
+  else renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

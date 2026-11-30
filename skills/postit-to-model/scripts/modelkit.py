@@ -100,6 +100,16 @@ def is_glow(mat):
 # Low-poly shapes (bmesh). Every function returns a new BMesh; mesh_object() turns it into an object.
 # ---------------------------------------------------------------------------------------------------------------
 
+def world(ob):
+    """An object's world matrix from its own and its parents' transforms, correct even before Blender has
+    re-evaluated the scene (matrix_world lags behind freshly set locations until the next depsgraph update)."""
+    m = ob.matrix_basis.copy()
+    while ob.parent is not None:
+        m = ob.parent.matrix_basis @ ob.matrix_parent_inverse @ m
+        ob = ob.parent
+    return m
+
+
 def _bm():
     return bmesh.new()
 
@@ -177,6 +187,110 @@ def cylinder(r, length, axis="Z", seg=8, r2=None, center=(0, 0, 0)):
     return bm
 
 
+def lathe(profile, seg=8, center=(0, 0, 0)):
+    """A shape turned round the Z axis: domes, pods, stumps, vases, eyes in sockets. `profile` is a list of
+    (radius, z) pairs from the bottom up; a radius of 0 closes that end to a point, otherwise the end is capped.
+    Few segments on purpose: 6 to 10 reads as round at game size."""
+    bm = _bm()
+    rings = []
+    for r, z in profile:
+        if r <= 1e-6:
+            rings.append([bm.verts.new((0, 0, z))])
+            continue
+        ring = []
+        for i in range(seg):
+            t = 2 * math.pi * (i + 0.5) / seg
+            ring.append(bm.verts.new((math.cos(t) * r, math.sin(t) * r, z)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        if len(a) == 1 and len(b) == 1:
+            continue
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(a) == 1:
+                bm.faces.new((a[0], b[i], b[j]))
+            elif len(b) == 1:
+                bm.faces.new((a[i], b[0], a[j]))
+            else:
+                bm.faces.new((a[i], b[i], b[j], a[j]))
+    if len(rings[0]) > 1:
+        bm.faces.new(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
+    return bm
+
+
+def _frames(points):
+    """A tangent and a normal at each point of a polyline, carried along without twisting (parallel transport)."""
+    pts = [Vector(p) for p in points]
+    tangents = []
+    for i in range(len(pts)):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tangents.append((b - a).normalized())
+    up = Vector((0, 0, 1)) if abs(tangents[0].z) < 0.9 else Vector((1, 0, 0))
+    normal = tangents[0].cross(up).normalized()
+    normals = [normal]
+    for t0, t1 in zip(tangents, tangents[1:]):
+        axis = t0.cross(t1)
+        if axis.length > 1e-6:
+            normal = Matrix.Rotation(t0.angle(t1), 3, axis.normalized()) @ normal
+        normals.append(normal.normalized())
+    return pts, tangents, normals
+
+
+def tube(points, radii, seg=6, caps=True):
+    """A low-poly tube along a polyline: tails, tentacles, cables, curved horns. `radii` is one radius or one per
+    point (taper it to a point with 0 at the end). Its cross-sections don't twist along the path."""
+    pts, tangents, normals = _frames(points)
+    rs = radii if isinstance(radii, (list, tuple)) else [radii] * len(pts)
+    bm = _bm()
+    rings = []
+    for p, t, n, r in zip(pts, tangents, normals, rs):
+        b = t.cross(n)
+        if r <= 1e-6:
+            rings.append([bm.verts.new(p)])
+            continue
+        rings.append([bm.verts.new(p + (n * math.cos(2 * math.pi * (i + 0.5) / seg)
+                                        + b * math.sin(2 * math.pi * (i + 0.5) / seg)) * r) for i in range(seg)])
+    for a, c in zip(rings, rings[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(a) == 1 and len(c) > 1:
+                bm.faces.new((a[0], c[i], c[j]))
+            elif len(c) == 1 and len(a) > 1:
+                bm.faces.new((a[i], c[0], a[j]))
+            elif len(a) > 1:
+                bm.faces.new((a[i], c[i], c[j], a[j]))
+    if caps and len(rings[0]) > 1:
+        bm.faces.new(list(reversed(rings[0])))
+    if caps and len(rings[-1]) > 1:
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def chain(name, points, radii, coll, mats, seg=6, parent=None, gap=0.02):
+    """A jointed limb or tail as a chain of objects, one segment between each pair of points, each parented to
+    the one before with its origin (pivot) at its first point. Turn any joint and everything after it follows:
+    a scorpion's tail, a leg, a tentacle. `radii` is one radius or one per point. `gap` leaves a little space at
+    each joint so the segments read as separate plates. Returns the objects, root first."""
+    pts = [Vector(p) for p in points]
+    rs = radii if isinstance(radii, (list, tuple)) else [radii] * len(pts)
+    obs = []
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        d = (b - a)
+        g = min(gap, d.length * 0.2)
+        a2 = a + d.normalized() * (g / 2 if i > 0 else 0)
+        b2 = b - d.normalized() * (g / 2 if i < len(pts) - 2 else 0)
+        bm = tube([a2, b2], [rs[i], rs[i + 1]], seg=seg)
+        ob = mesh_object(f"{name}{i}", bm, coll, mats, origin=tuple(a), parent=obs[-1] if obs else parent)
+        obs.append(ob)
+    return obs
+
+
 def merge(*bms):
     """One BMesh holding all the given ones (they stay separate shells: fine for low poly, no booleans needed)."""
     out = _bm()
@@ -215,7 +329,7 @@ def mesh_object(name, bm, coll, mats, parent=None, origin=(0, 0, 0)):
     ob.location = origin
     if parent is not None:
         ob.parent = parent
-        ob.matrix_parent_inverse = parent.matrix_world.inverted()
+        ob.matrix_parent_inverse = world(parent).inverted()
     return ob
 
 
@@ -259,7 +373,7 @@ def marker(coll, name, location, parent=None, direction=(0, -1, 0)):
     ob.rotation_euler = Vector(direction).to_track_quat("Y", "Z").to_euler()
     if parent is not None:
         ob.parent = parent
-        ob.matrix_parent_inverse = parent.matrix_world.inverted()
+        ob.matrix_parent_inverse = world(parent).inverted()
     return ob
 
 

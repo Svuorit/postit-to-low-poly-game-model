@@ -31,6 +31,14 @@ Any drawing works, but these make the first version closer:
 To practise before using your own drawings, try the turret's original post-it: see
 [example/turret](../example/turret/README.md#try-the-loop-on-it).
 
+## Set the style once
+
+> Set up the style for this game. The camera looks down at about 30°, enemies are about 50 pt tall on the phone,
+> and walls lean 20°. Red is enemies, orange is armour, and white is only for bonuses. Export glb into
+> Assets/Models.
+
+> From now on bosses can be twice that size. Put it in the style.
+
 ## 1. Send a sketch
 
 Say three things with the photo: what it is, how big it is next to something known, and anything the drawing

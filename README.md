@@ -12,6 +12,9 @@ skill exports the result as glTF for any engine, USDZ for Apple's frameworks, or
 /plugin install postit-to-low-poly-game-model@svuorit
 ```
 
+Look at a model in your browser, animation and all: **[the web viewer](https://svuorit.github.io/postit-to-low-poly-game-model/viewer/)**.
+Drop your own .glb on it.
+
 ![A sketch beside the model built from it](docs/images/spore-launcher.jpg)
 
 ## Start here
@@ -22,6 +25,8 @@ skill exports the result as glTF for any engine, USDZ for Apple's frameworks, or
 | Know what to say to Claude at each step | [docs/prompts.md](docs/prompts.md) |
 | See the loop as Claude follows it | [SKILL.md](skills/postit-to-model/SKILL.md) |
 | See a real model, its script and how the sketch was read | [example/turret](example/turret) |
+| Keep every model in a project in one style | [style-template.md](skills/postit-to-model/style-template.md) |
+| Look at a .glb in the browser: Close-up, Game size, glow, markers | [the web viewer](https://svuorit.github.io/postit-to-low-poly-game-model/viewer/) |
 | Draw the Swift export in your own Metal renderer | [swift-format.md](skills/postit-to-model/swift-format.md) |
 | Make sound effects from code | [sound/README.md](sound/README.md) |
 | Ship test builds to TestFlight | [release/README.md](release/README.md) |
@@ -76,17 +81,21 @@ example folder, so you can try the loop on it yourself:
 ```
 skills/postit-to-model/       the skill: what the plugin installs
   SKILL.md                    the loop, step by step, for Claude
+  style-template.md           the project style file Claude writes on first use: camera, size, colours
   scripts/modelkit.py         build helpers: sketch grids and straightening angled photos, scenes, leaning
-                              blocks, profiles from traced outlines, cylinders, bevels, mirroring, muzzle markers
-                              and preview-only effects, cameras that match the sketch and the game, solid and
-                              glowing renders, comparison sheets, the game-size strip, motion strips
-  scripts/export.sh           .blend -> glb (default), usdz or Swift, animation included
+                              blocks, profiles from traced outlines, cylinders, lathe, tubes and jointed chains,
+                              bevels, mirroring, muzzle markers and preview-only effects, cameras that match the
+                              sketch and the game, solid and glowing renders, comparison sheets, the game-size
+                              strip, motion strips
+  scripts/export.sh           .blend -> glb (default), usdz or Swift, animation as one clip, ambient occlusion
+                              baked into vertex colours
   scripts/export_swift.py     the Swift route: pieces, colour roles, baked ambient occlusion, pivots, tracks,
   scripts/glow.py, aolib.py   optional outline edges
   scripts/selftest.py         checks Blender and every export in a few seconds
   swift-format.md             the Swift format and how to draw it
 example/turret/               a real one: the post-it, the build script from the session and its .blend
-viewer/                       iOS app (SwiftUI + Metal): turn, zoom, Close-up / Game size, Solid / Neon
+docs/viewer/                  web viewer for .glb (three.js, one HTML file), published with GitHub Pages
+viewer/                       iOS app (SwiftUI + Metal) for the Swift export: Close-up / Game size, Solid / Neon
 sound/                        sound effects synthesised in Swift, rendered to WAV, balanced by phone loudness
 release/                      one-command TestFlight upload and what went wrong on the way
 docs/                         setup, prompts for each step, lessons learned

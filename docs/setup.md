@@ -60,7 +60,19 @@ Notes:
 - The server's `*_for_cli` tools need `BLENDER_PATH` set in its MCP config. The skill's scripts call Blender
   directly and don't need it.
 
-## 4. The Metal viewer (optional)
+## 4. The web viewer
+
+[svuorit.github.io/postit-to-low-poly-game-model/viewer](https://svuorit.github.io/postit-to-low-poly-game-model/viewer/)
+opens any .glb: drop it on the page or use Open .glb.
+- It plays the animation and turns the model slowly. Drag to turn it, scroll to zoom, double-click to reset.
+- **Game size** shows the model about 56 pt tall, as in play.
+- **Glow** adds bloom to emissive parts.
+- **Markers** shows the Muzzle and Socket empties as arrows.
+
+It is one HTML file (`docs/viewer/index.html`). To run it locally, serve the `docs` folder
+(`python3 -m http.server -d docs`) and open `localhost:8000/viewer/`.
+
+## 5. The Metal viewer (optional)
 
 Export a model with `--format swift --out viewer/Viewer/Models`, open `viewer/Viewer.xcodeproj` and run it on a
 simulator, or on your iPhone (pick your team under Signing & Capabilities).
