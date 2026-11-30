@@ -1,0 +1,40 @@
+import simd
+
+/// A model written by blender/export_swift.py (see docs/export-format.md).
+///
+/// Pieces sit together in model space at rest. A piece turns or moves about its `pivot`; `spin` (axis xyz, degrees
+/// per second in w) is an optional hint from Blender that the viewer plays, and `track` is the piece's sampled
+/// Blender animation. Each part is one material of one piece.
+/// Triangles are 13 floats: corners a, b, c, a glow mask (1 = edge b-c glows, 2 = c-a, 4 = a-b) and the ambient
+/// occlusion baked at a, b and c. Axes: y up, the front at -z.
+struct ExportedModel: Identifiable {
+    let name: String
+    let boundsMin: SIMD3<Float>
+    let boundsMax: SIMD3<Float>
+    /// Where the ground is (y), if the .blend marks it with a _Ground / _Deck helper; the viewer lays its deck there.
+    let groundY: Float?
+    /// Frames a second of the pieces' tracks, if the model is animated.
+    let animationFPS: Float?
+    let pieces: [ExportedPiece]
+
+    var id: String { name }
+    var center: SIMD3<Float> { (boundsMin + boundsMax) / 2 }
+    var radius: Float { simd_length(boundsMax - boundsMin) / 2 }
+    var triangleCount: Int { pieces.reduce(0) { $0 + $1.parts.reduce(0) { $0 + $1.triangles.count / 13 } } }
+}
+
+struct ExportedPiece {
+    let name: String
+    let pivot: SIMD3<Float>
+    let spin: SIMD4<Float>?
+    /// How the piece moves: per frame a 3 x 4 matrix (12 floats, column by column) from its rest pose to that frame.
+    let track: [Float]?
+    let parts: [ExportedPart]
+}
+
+struct ExportedPart {
+    let material: String
+    let color: SIMD3<Float>
+    let glow: Bool
+    let triangles: [Float]
+}
