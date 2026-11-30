@@ -42,15 +42,16 @@ drawn with glowing outlines and baked shading.
 |---|---|
 | ![Tongue plant](docs/images/tongue-plant.jpg) | ![Stump](docs/images/stump.jpg) |
 
-Bosses take more rounds, but start the same way. The siren Warden was drawn across post-its taped side by side:
+Bosses take more rounds, but start the same way. Each is shown as the sketch, the matching front view, and the
+angle the game's camera sees it from. The siren Warden was drawn across post-its taped side by side:
 
-![Siren Warden: sketch and model](docs/images/siren-warden.jpg)
+![Siren Warden: sketch, front view, game camera](docs/images/siren-warden.jpg)
 
 The eye Warden: the paper ran out at the bottom, so the lower pods were mirrored from the top. The H in circles was
 a leftover from an earlier drawing and was left out. The swooshes behind the pods were first modelled as feathers,
 but they were flames:
 
-![Eye Warden: sketch and model](docs/images/eye-warden.jpg)
+![Eye Warden: sketch, front view, game camera](docs/images/eye-warden.jpg)
 
 The turret from [example/turret](example/turret), side, front and from above:
 
