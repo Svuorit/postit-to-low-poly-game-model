@@ -1,8 +1,10 @@
 # Example: the turret
 
-A turret for an arcade shooter, drawn on a post-it: a side view and a front view (SIVU, ETU) and a note, "rises
-from a hatch" (NOUSEE LUUKUSTA). It was the first model made this way, built live in Blender through the Blender
-MCP server.
+A turret for an arcade shooter, drawn on a post-it (`sketch.jpg`): a side view and a front view (SIVU, ETU) and a
+note, "rises from a hatch" (NOUSEE LUUKUSTA). The scribble in the corner is a crossed-out try. It was the first model
+made this way, built live in Blender through the Blender MCP server.
+
+![The post-it, then side, front and from above](../../docs/images/turret.jpg)
 
 ## How the sketch was read
 
@@ -35,6 +37,14 @@ blender/export.sh example/turret/turret.blend --scene Turret
 
 Or have Claude run it in your open Blender through MCP:
 `ns = {}; exec(open("example/turret/build_turret.py").read(), ns); ns["build"]()`.
+
+## Try the loop on it
+
+Give Claude `sketch.jpg` without the script and see how its reading compares:
+
+> Here's example/turret/sketch.jpg. It's a turret that stands on the floor and fits a 1.7 × 1.6 × 1.7 unit box.
+> Don't look at build_turret.py. Read the sketch off a grid, tell me how you read it, then build it with modelkit
+> as turret_mine/build_turret.py and show it beside the sketch.
 
 This script predates `blender/modelkit.py`. It builds everything with bmesh directly, as it was written in the
 session. New build scripts can use modelkit for scenes, shapes, cameras and comparison sheets.

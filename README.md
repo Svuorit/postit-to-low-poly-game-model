@@ -53,9 +53,10 @@ but they were flames:
 
 ![Eye Warden: sketch, front view, game camera](docs/images/eye-warden.jpg)
 
-The turret from [example/turret](example/turret), side, front and from above:
+The turret from [example/turret](example/turret): the post-it, then side, front and from above. The sketch is in the
+example folder, so you can try the loop on it yourself:
 
-![Turret: side, front, iso](docs/images/turret.jpg)
+![Turret: post-it, side, front, from above](docs/images/turret.jpg)
 
 ![The viewer on an iPhone: close-up and at game size](docs/images/viewer.jpg)
 

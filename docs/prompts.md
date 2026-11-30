@@ -9,6 +9,9 @@ whatever language you think in (the originals were in Finnish).
 > Run the selftest and export the example turret, then build the viewer for the simulator and show me a
 > screenshot.
 
+To practise before using your own drawings, try the turret's original post-it: see
+[example/turret](../example/turret/README.md#try-the-loop-on-it).
+
 ## 1. Send a sketch
 
 Say three things with the photo: what it is, how big it is next to something known, and anything the drawing
