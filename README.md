@@ -53,6 +53,13 @@ but they were flames:
 
 ![Eye Warden: sketch, front view, game camera](docs/images/eye-warden.jpg)
 
+Both in motion, rendered in Blender from the same files the game's models were exported from. The animation is
+keyframed in Blender, and the exporter samples it the same way for the viewer:
+
+| Siren Warden | Eye Warden |
+|---|---|
+| ![Siren Warden: lasers, flamethrowers and reaching claws](docs/images/siren-warden.gif) | ![Eye Warden: the wheel turns, the eye looks round, the flames flicker](docs/images/eye-warden.gif) |
+
 The turret from [example/turret](example/turret): the post-it, then side, front and from above. The sketch is in the
 example folder, so you can try the loop on it yourself:
 
