@@ -10,6 +10,19 @@ drawn with glowing outlines and baked shading.
 
 ![A sketch beside the model built from it](docs/images/spore-launcher.jpg)
 
+## Start here
+
+| If you want to… | Read |
+|---|---|
+| Check that Blender, the exporter and Xcode work | [docs/setup.md](docs/setup.md) |
+| Know what to say to Claude at each step | [docs/prompts.md](docs/prompts.md) |
+| See the loop as Claude follows it | [CLAUDE.md](CLAUDE.md) |
+| See a real model, its script and how the sketch was read | [example/turret](example/turret) |
+| Draw the exported models in your own renderer | [docs/export-format.md](docs/export-format.md) |
+| Make sound effects from code | [sound/README.md](sound/README.md) |
+| Ship test builds to TestFlight | [release/README.md](release/README.md) |
+| Avoid the known traps | [docs/lessons.md](docs/lessons.md) |
+
 ## How the loop goes
 
 1. **Draw and photograph.** A front and a side view, or one view seen a little from above. Add a word on what it
@@ -28,6 +41,16 @@ drawn with glowing outlines and baked shading.
 | Sketch → model | |
 |---|---|
 | ![Tongue plant](docs/images/tongue-plant.jpg) | ![Stump](docs/images/stump.jpg) |
+
+Bosses take more rounds, but start the same way. The siren Warden was drawn across post-its taped side by side:
+
+![Siren Warden: sketch and model](docs/images/siren-warden.jpg)
+
+The eye Warden: the paper ran out at the bottom, so the lower pods were mirrored from the top. The H in circles was
+a leftover from an earlier drawing and was left out. The swooshes behind the pods were first modelled as feathers,
+but they were flames:
+
+![Eye Warden: sketch and model](docs/images/eye-warden.jpg)
 
 The turret from [example/turret](example/turret), side, front and from above:
 

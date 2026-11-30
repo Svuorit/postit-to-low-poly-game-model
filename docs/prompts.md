@@ -1,0 +1,79 @@
+# What to say to Claude
+
+These are prompts for each step of the loop, close to what was actually said while making the game. Claude follows
+`CLAUDE.md` for the how. Your part is to say what the thing is, how big it is, and what's wrong with it. Write in
+whatever language you think in (the originals were in Finnish).
+
+## 0. Check the setup
+
+> Run the selftest and export the example turret, then build the viewer for the simulator and show me a
+> screenshot.
+
+## 1. Send a sketch
+
+Say three things with the photo: what it is, how big it is next to something known, and anything the drawing
+can't show (how it moves, what glows).
+
+> Here's a post-it sketch of a turret for my game: side view on the left, front view on the right. It stands on
+> the floor and should fit inside a box of 1.7 × 1.6 × 1.7 units. The note says it rises out of a hatch in the
+> floor. Read it off a grid first and tell me how you read each line before you build anything.
+
+> This is a boss, drawn as a front view seen a little from above. The paper ran out at the bottom. Its ring of
+> plates should match the radius of the other boss (2.85 units). The swooshes behind the pods are flames.
+
+## 2. Build it
+
+> That reading is right, except the inner line is a recessed panel, not a window. Build it in my open Blender as
+> turret/build_turret.py, using modelkit. Show me the sketch beside the front, side and game-camera renders.
+
+## 3. Give feedback
+
+Keep it short and visual, one or two changes a round.
+
+> Too fussy. Fewer, thicker parts. Make the barrel twice as thick.
+
+> The claws should be chunkier and the dome darker. Everything else is good.
+
+> Closer. The top should curve like in the sketch, it's flat now.
+
+## 4. Choose between options
+
+> Give me three colour options for the flames side by side: ember, crimson and orange.
+
+## 5. Check it at game size
+
+> Show it at game size next to the turret. What disappears at that size?
+
+> It reads as noise in the game. Make it read at 50 pt: a stepped body, dark discs instead of blades, glowing studs
+> instead of thin emitters.
+
+## 6. Make it move
+
+> Make it rise out of the hatch over two seconds: the doors slide apart, the lift brings it up, then the barrel
+> slides out.
+
+> Make the rotor discs turn about their own centres, the left and right ones in opposite directions.
+
+## 7. Export it and look at it on the phone
+
+> Export it and run the viewer on the simulator. Send me Close-up and Game size screenshots.
+
+> Build the viewer to my iPhone.
+
+## 8. When it isn't working
+
+> Three rounds have missed. I'll draw the part that's wrong. Wait for the sketch.
+
+> Here's a reference image of the feeling I'm after. Don't copy it: tell me which two or three things in it
+> matter and use only those.
+
+## Sounds
+
+> Write a sound for the turret firing: a heavy cannon shot with a short metallic clank, about 0.4 seconds. Render
+> it and tell me how loud it is next to the others as a phone plays it.
+
+> It's too thin. More weight, less ring.
+
+## Test builds
+
+> Bundle what we've done into one TestFlight build. Write the tester notes: what's new, and one thing to try.
