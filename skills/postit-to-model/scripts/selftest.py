@@ -31,7 +31,18 @@ def build():
     mk.mesh_object("core", mk.cylinder(0.22, 0.5, seg=6, center=(0, 0, 0.95)), coll, glow)
     fins = [mk.rotate(mk.move(mk.block(0.18, 0.12, 0.14, z0=0.88), (0.55, 0, 0)), a) for a in (0, 120, 240)]
     ring = mk.mesh_object("ring", mk.merge(*fins), coll, body, origin=(0, 0, 0.95))
-    mk.spin(ring, (0, 0, 1), 60)
+    # Two clips: "idle" (the collar bobs) and "spin" (the ring turns once).
+    sc.frame_start, sc.frame_end = 0, 80
+    for f, z in ((0, 0.45), (20, 0.5), (40, 0.45)):
+        collar.location.z = z - 0.45
+        collar.keyframe_insert("location", index=2, frame=f)
+    for f, a in ((40, 0.0), (80, 6.2832)):
+        ring.rotation_euler.z = a
+        ring.keyframe_insert("rotation_euler", index=2, frame=f)
+    ring.rotation_euler.z = 0
+    collar.location.z = 0
+    mk.clip(sc, "idle", 0)
+    mk.clip(sc, "spin", 40)
     # Where the beacon shoots from, and a preview-only beam: the marker is exported, the beam is not.
     mk.marker(coll, "MuzzleTop", (0, 0, 1.2), direction=(0, 0, 1))
     fx = mk.fx_collection(coll)

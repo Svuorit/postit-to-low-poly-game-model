@@ -11,7 +11,8 @@
   named "Muzzle..." or "Socket..." (where the game draws a shot or beam, or attaches something). Objects named
   "_..." and objects in a collection named "Cameras", "Helpers" or "FX" stay out: use them for floors, guides,
   reference images and preview-only effects.
-- Animation goes in for every format: keyframes, parents and drivers, over the scene's frame range.
+- Animation goes in for every format: keyframes, parents and drivers, over the scene's frame range. In glb it is
+  one clip, or one clip per timeline marker ("open", "twinkle"; each runs to the next marker or the end frame).
 - Ambient occlusion is baked into the vertex colours (COLOR_0), so the model reads as solid in any engine that
   multiplies vertex colours in (--no-ao leaves it out). The ground height of a _Ground/_Deck helper goes into the
   scene's extras as groundY.
@@ -45,11 +46,13 @@ def exportable(sc):
     return obs
 
 
-def postprocess_gltf(path, name, ground_y=None):
-    """Two fixes to the .glb Blender writes.
+def postprocess_gltf(path, name, ground_y=None, clips=(), fps=24.0):
+    """Fixes to the .glb Blender writes.
     - Blender writes one glTF animation per animated object, and engines play one animation at a time, so a turret
       whose doors, lift and barrel each have an action would play them one by one. They are folded into a single
-      animation called `name` (the channels keep their own times, so nothing else changes).
+      animation called `name` (the channels keep their own times).
+    - With `clips` (from the timeline's markers), that animation is cut into one animation per clip, each starting
+      at time 0: an engine can then play "open" once and loop "twinkle", or switch between "walk" and "attack".
     - The ground height (from a _Ground / _Deck / _Floor helper) goes into the scene's extras as groundY, where a
       viewer can lay its floor (three.js puts it in scene.userData)."""
     import json
@@ -57,6 +60,11 @@ def postprocess_gltf(path, name, ground_y=None):
     data = open(path, "rb").read()
     json_len = struct.unpack("<I", data[12:16])[0]
     doc = json.loads(data[20:20 + json_len])
+    rest = data[20 + json_len:]
+    bin_data = bytearray()
+    if len(rest) >= 8:
+        bin_len = struct.unpack("<I", rest[:4])[0]
+        bin_data = bytearray(rest[8:8 + bin_len])
     anims = doc.get("animations", [])
     if len(anims) > 1:
         merged = {"name": name, "channels": [], "samplers": []}
@@ -65,17 +73,73 @@ def postprocess_gltf(path, name, ground_y=None):
             merged["samplers"] += a["samplers"]
             for ch in a["channels"]:
                 merged["channels"].append(dict(ch, sampler=ch["sampler"] + base))
-        doc["animations"] = [merged]
+        doc["animations"] = anims = [merged]
     elif len(anims) == 1:
         anims[0]["name"] = name
+    if clips and anims:
+        doc["animations"] = _cut_clips(doc, bin_data, anims[0], clips, fps)
     if ground_y is not None:
         for scene in doc.get("scenes", []):
             scene.setdefault("extras", {})["groundY"] = round(ground_y, 4)
+    if doc.get("buffers"):
+        doc["buffers"][0]["byteLength"] = len(bin_data)
     body = json.dumps(doc, separators=(",", ":")).encode()
     body += b" " * (-len(body) % 4)
-    rest = data[20 + json_len:]                       # the binary chunk, unchanged
-    out = struct.pack("<I", len(body)) + b"JSON" + body + rest
+    bin_data += b"\0" * (-len(bin_data) % 4)
+    out = struct.pack("<I", len(body)) + b"JSON" + body
+    if bin_data:
+        out += struct.pack("<I", len(bin_data)) + b"BIN\0" + bytes(bin_data)
     open(path, "wb").write(data[:8] + struct.pack("<I", 12 + len(out)) + out)
+
+
+def _cut_clips(doc, bin_data, anim, clips, fps):
+    """One animation per (name, first_frame, last_frame), with the keys in that range moved to start at 0. Blender
+    writes key times as frame / fps. New key data is appended to the binary chunk."""
+    import struct
+    sizes = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+    def read(acc_index):
+        acc = doc["accessors"][acc_index]
+        view = doc["bufferViews"][acc["bufferView"]]
+        n = sizes[acc["type"]]
+        off = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        stride = view.get("byteStride", 4 * n)
+        return [struct.unpack_from(f"<{n}f", bin_data, off + i * stride) for i in range(acc["count"])], acc["type"]
+
+    def write(values, kind):
+        bin_data.extend(b"\0" * (-len(bin_data) % 4))
+        n = sizes[kind]
+        view = {"buffer": 0, "byteOffset": len(bin_data), "byteLength": 4 * n * len(values)}
+        for v in values:
+            bin_data.extend(struct.pack(f"<{n}f", *v))
+        doc["bufferViews"].append(view)
+        acc = {"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": len(values), "type": kind,
+               "min": [min(v[i] for v in values) for i in range(n)],
+               "max": [max(v[i] for v in values) for i in range(n)]}
+        doc["accessors"].append(acc)
+        return len(doc["accessors"]) - 1
+
+    eps = 0.5 / fps
+    out = []
+    for clip_name, f0, f1 in clips:
+        t0, t1 = f0 / fps, f1 / fps
+        new = {"name": clip_name, "channels": [], "samplers": []}
+        for ch in anim["channels"]:
+            smp = anim["samplers"][ch["sampler"]]
+            times, _ = read(smp["input"])
+            values, kind = read(smp["output"])
+            per = 3 if smp.get("interpolation") == "CUBICSPLINE" else 1
+            keep = [i for i, (t,) in enumerate(times) if t0 - eps <= t <= t1 + eps]
+            if not keep:   # nothing moves in this clip: hold the last pose before it
+                before = [i for i, (t,) in enumerate(times) if t < t0]
+                keep = [before[-1] if before else 0]
+            new_times = [(max(times[i][0] - t0, 0.0),) for i in keep]
+            new_values = [values[i * per + k] for i in keep for k in range(per)]
+            new["samplers"].append({"input": write(new_times, "SCALAR"), "output": write(new_values, kind),
+                                    "interpolation": smp.get("interpolation", "LINEAR")})
+            new["channels"].append({"sampler": len(new["samplers"]) - 1, "target": ch["target"]})
+        out.append(new)
+    return out
 
 
 def ground_height(sc):
@@ -165,7 +229,7 @@ def export_standard(sc, fmt, path, ao=True):
                 bpy.ops.export_scene.gltf(**opts, export_vertex_color="ACTIVE")
             except TypeError:
                 bpy.ops.export_scene.gltf(**opts, export_colors=True)
-            postprocess_gltf(path, sc.name, ground)
+            postprocess_gltf(path, sc.name, ground, export_swift.scene_clips(sc), sc.render.fps / sc.render.fps_base)
         else:
             bpy.ops.wm.usd_export(filepath=path, selected_objects_only=True, export_animation=True,
                                   export_materials=True)

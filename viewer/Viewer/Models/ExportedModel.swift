@@ -21,6 +21,9 @@ struct ExportedModel: Identifiable {
     let pieces: [ExportedPiece]
     /// Where shots, beams or flames leave the model, or where things attach (empties named Muzzle... or Socket...).
     let markers: [ExportedMarker]
+    /// Named stretches of the tracks, from the .blend's timeline markers ("open" once, then loop "twinkle"). Empty
+    /// when the scene has no markers: then the whole track is one animation.
+    let clips: [ExportedClip]
 
     var id: String { name }
     var center: SIMD3<Float> { (boundsMin + boundsMax) / 2 }
@@ -51,4 +54,11 @@ struct ExportedMarker {
     let piece: Int?
     let position: SIMD3<Float>
     let direction: SIMD3<Float>
+}
+
+/// A clip: play the tracks from `start` to `end` seconds.
+struct ExportedClip {
+    let name: String
+    let start: Float
+    let end: Float
 }

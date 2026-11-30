@@ -377,6 +377,15 @@ def marker(coll, name, location, parent=None, direction=(0, -1, 0)):
     return ob
 
 
+def clip(sc, name, frame):
+    """Starts a named animation clip at `frame` (a timeline marker). Each clip runs to the next marker, the last to
+    the scene's end frame, and is exported as its own animation: "walk" and "attack", or "open" (play once) and
+    "twinkle" (loop). Without markers the whole timeline is one clip."""
+    m = sc.timeline_markers.get(name) or sc.timeline_markers.new(name, frame=frame)
+    m.frame = frame
+    return m
+
+
 def fx_collection(parent_coll):
     """A collection named "FX" for preview-only effects: a laser beam, a muzzle flash, flames. Renders show them so
     the designer sees the attack; the exporters leave them out, because the game draws effects itself."""

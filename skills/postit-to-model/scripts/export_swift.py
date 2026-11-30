@@ -21,6 +21,8 @@ What it writes:
 - Objects whose name starts with "_" and objects in a collection named "Cameras" or "Helpers" are left out.
 - Empties named "Muzzle..." or "Socket..." become markers: where a shot, beam or flame leaves the model, or where
   something attaches. Each has a position, a direction (its local +Y) and the piece it rides on.
+- Timeline markers become clips: a name and a start and end time on the tracks ("open" plays 0-1 s, "twinkle"
+  loops 1-3 s). Without markers there are none, and the whole track is the animation.
 - Objects in a collection named "FX" (preview-only beams, flashes, flames) are left out.
 - A helper named "_Ground", "_Deck" or "_Floor" sets the ground: its top becomes `groundY`, where a viewer can lay
   its floor, hiding whatever the model has below (a hatch's shaft).
@@ -152,7 +154,12 @@ def export(sc, name, out_dir, ao=True, blend_path="", animation=True, glow=True)
         markers.append({"name": ob.name, "piece": ride, "position": tuple(TO_APP @ mw.translation),
                         "direction": tuple(direction)})
 
-    fps = sample_animation(sc, pieces) if animation else None
+    fps, track_start = sample_animation(sc, pieces) if animation else (None, None)
+    clips = []
+    if fps is not None:
+        scene_fps = sc.render.fps / sc.render.fps_base
+        for clip_name, f0, f1 in scene_clips(sc):
+            clips.append((clip_name, max(f0 - track_start, 0) / scene_fps, max(f1 - track_start, 0) / scene_fps))
 
     # Ambient occlusion: every solid part against the whole model at rest (light parts neither cast nor receive).
     solid = [(p["tris"], 10, Vector()) for pc in pieces for p in pc["parts"] if not p["glow"]]
@@ -212,6 +219,10 @@ def export(sc, name, out_dir, ao=True, blend_path="", animation=True, glow=True)
         piece = "nil" if mk["piece"] is None else str(mk["piece"])
         lines.append(f"            ExportedMarker(name: \"{mk['name']}\", piece: {piece}, position: {v3(mk['position'])}, "
                      f"direction: {v3(mk['direction'])}),")
+    lines.append("        ],")
+    lines.append("        clips: [")
+    for clip_name, t0, t1 in clips:
+        lines.append(f"            ExportedClip(name: \"{clip_name}\", start: {t0:.4f}, end: {t1:.4f}),")
     lines += ["        ])", ""]
     for ident, piece, p in arrays:
         lines.append(f"    /// {piece} / {p['material']}: {len(p['tris']) // 13} triangles.")
@@ -239,13 +250,25 @@ def export(sc, name, out_dir, ao=True, blend_path="", animation=True, glow=True)
     return path
 
 
+def scene_clips(sc):
+    """Named clips from the timeline's markers: each starts at its marker and ends where the next one starts (the
+    last at the scene's end frame). Returns [(name, first_frame, last_frame)], empty without markers."""
+    marks = sorted((m.frame, m.name) for m in sc.timeline_markers if m.name)
+    clips = []
+    for i, (f, n) in enumerate(marks):
+        last = marks[i + 1][0] if i + 1 < len(marks) else sc.frame_end
+        if last > f:
+            clips.append((n, f, last))
+    return clips
+
+
 def sample_animation(sc, pieces, max_frames=240, max_scan=3000):
     """Samples how each piece moves over the scene's frame range, as matrices from its rest pose (the frame the file
     was saved at) to each frame, in app space. Pieces that never move get no track; frames at the start and end
     where nothing moves are dropped, and a long motion is thinned to `max_frames`. Returns the sampling rate (frames
     a second), or None if nothing moves."""
     if not any(o.animation_data for o in sc.collection.all_objects):
-        return None
+        return None, None
     rest = sc.frame_current
     frames = list(range(sc.frame_start, min(sc.frame_end, sc.frame_start + max_scan) + 1))
     dg = sc.view_layers[0].depsgraph
@@ -265,7 +288,7 @@ def sample_animation(sc, pieces, max_frames=240, max_scan=3000):
 
     moving = [pc for pc in pieces if any(not same(m, raw[id(pc)][0]) for m in raw[id(pc)])]
     if not moving:
-        return None
+        return None, None
     n = len(frames)
     changes = [k for k in range(1, n) if any(not same(raw[id(pc)][k], raw[id(pc)][k - 1]) for pc in moving)]
     first, last = changes[0] - 1, changes[-1]
@@ -275,7 +298,7 @@ def sample_animation(sc, pieces, max_frames=240, max_scan=3000):
         keep.append(last)
     for pc in moving:
         pc["track"] = [x for k in keep for x in raw[id(pc)][k]]
-    return sc.render.fps / sc.render.fps_base / step
+    return sc.render.fps / sc.render.fps_base / step, frames[first]
 
 
 def write_index(out_dir):

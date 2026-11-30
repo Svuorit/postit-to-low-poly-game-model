@@ -46,7 +46,10 @@
 <body>
 <canvas id="view"></canvas>
 <div class="top">
-  <select id="pick" aria-label="Model"></select>
+  <div style="display:flex;gap:8px;align-items:center">
+    <select id="pick" aria-label="Model"></select>
+    <select id="clip" aria-label="Animation clip" style="font-size:14px;font-weight:500;display:none"></select>
+  </div>
   <div class="meta" id="meta"></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -116,7 +119,15 @@ composer.addPass(new OutputPass());
 const loader = new GLTFLoader();
 const clock = new THREE.Clock();
 const state = { size: "close", light: "solid", markers: false, radius: 1, center: new THREE.Vector3(), viewH: 2 };
-let model = null, mixer = null, floor = null, arrows = [];
+let model = null, mixer = null, floor = null, arrows = [], clips = [];
+const clipPick = document.getElementById("clip");
+clipPick.addEventListener("change", () => playClip(Number(clipPick.value)));
+
+function playClip(i) {
+  if (!mixer) return;
+  mixer.stopAllAction();
+  mixer.clipAction(clips[i]).reset().play();   // each clip loops, so "open" can be watched again and again
+}
 
 function setHint(text, error = false) {
   const h = document.getElementById("hint");
@@ -180,12 +191,21 @@ function show(gltf, name) {
     }
   });
 
-  if (gltf.animations.length) {
+  // Clips: one per timeline marker in the .blend ("open", "twinkle"), or one for the whole animation.
+  clips = gltf.animations;
+  clipPick.innerHTML = "";
+  clips.forEach((c, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = c.name || `clip ${i + 1}`;
+    clipPick.appendChild(o);
+  });
+  clipPick.style.display = clips.length > 1 ? "" : "none";
+  if (clips.length) {
     mixer = new THREE.AnimationMixer(model);
-    gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+    playClip(0);
   }
   document.getElementById("meta").innerHTML =
-    `${Math.round(tris)} tris${gltf.animations.length ? " · animated" : ""}${arrows.length ? ` · ${arrows.length} marker${arrows.length > 1 ? "s" : ""}` : ""}`;
+    `${Math.round(tris)} tris${clips.length ? ` · ${clips.length > 1 ? clips.length + " clips" : "animated"}` : ""}${arrows.length ? ` · ${arrows.length} marker${arrows.length > 1 ? "s" : ""}` : ""}`;
   resetView();
 }
 
@@ -299,10 +319,20 @@ addEventListener("dragleave", (e) => { if (e.target === document.documentElement
 addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("show"); openFile(e.dataTransfer.files[0]); });
 addEventListener("resize", layout);
 
-const wanted = new URLSearchParams(location.search).get("model");
-const first = MODELS.find((m) => m.name.toLowerCase() === (wanted || "").toLowerCase()) || MODELS[0];
-pick.value = first.url;
-load(first.url, first.name);
+// ?model=Turret picks a bundled model; ?src=<url of a .glb> opens any model the browser can fetch.
+const params = new URLSearchParams(location.search);
+const src = params.get("src");
+if (src) {
+  const name = decodeURIComponent(src.split("/").pop().replace(/\.(glb|gltf).*$/i, ""));
+  const o = addOption(name, src);
+  pick.value = o.value;
+  load(src, name);
+} else {
+  const wanted = params.get("model");
+  const first = MODELS.find((m) => m.name.toLowerCase() === (wanted || "").toLowerCase()) || MODELS[0];
+  pick.value = first.url;
+  load(first.url, first.name);
+}
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);

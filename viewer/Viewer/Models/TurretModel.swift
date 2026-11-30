@@ -37,6 +37,8 @@ enum TurretModel {
             ]),
         ],
         markers: [
+        ],
+        clips: [
         ])
 
     /// Barrel / TS_Weapon: 66 triangles.

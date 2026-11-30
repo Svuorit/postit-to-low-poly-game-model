@@ -35,6 +35,8 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
   Swift arrays for a hand-written Metal renderer.
 - In the project's notes, refer to the scripts as "the postit-to-model skill's scripts/export.sh". Don't write
   out the install path: a plugin's path holds its version and changes with every update.
+- If the notes already hold such a path (`…/plugins/cache/…/<version>/…`), replace it with that reference when you
+  next touch them, and say so in one line.
 
 ## The loop
 
@@ -80,6 +82,10 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
    - Keep it low poly: a small enemy is 300–500 triangles, a boss a few thousand.
    - Animate with ordinary keyframes on objects or parent empties, over the scene's frame range. Build every motion
      the user asked for into the first version.
+   - Give each action its own clip with a timeline marker at its start: `mk.clip(sc, "walk", 0)`,
+     `mk.clip(sc, "attack", 120)`. Examples: walk and attack; open (played once) and twinkle (looped). Each
+     becomes its own named animation in the export. A game plays one clip at a time, so an animation without
+     markers is a single clip.
    - Model the emitter, not the effect. Lasers, muzzle flashes, flames and sparks are drawn by the game.
      - Mark where each leaves the model with `mk.marker(coll, "MuzzleTail", location, parent=piece,
        direction=...)`. The marker is exported, so the game knows where to draw the effect.

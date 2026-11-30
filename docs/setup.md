@@ -68,6 +68,8 @@ opens any .glb: drop it on the page or use Open .glb.
 - **Game size** shows the model about 56 pt tall, as in play.
 - **Glow** adds bloom to emissive parts.
 - **Markers** shows the Muzzle and Socket empties as arrows.
+- A model with several clips (timeline markers in the .blend) gets a clip menu next to its name.
+- `?src=<url of a .glb>` opens a model straight from a link.
 
 It is one HTML file (`docs/viewer/index.html`). To run it locally, serve the `docs` folder
 (`python3 -m http.server -d docs`) and open `localhost:8000/viewer/`.
