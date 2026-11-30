@@ -35,6 +35,8 @@ enum TurretModel {
             ExportedPiece(name: "Mantlet", pivot: SIMD3<Float>(0.0000, 0.0000, 0.0000), spin: nil, track: mantletTrack, parts: [
                 ExportedPart(material: "TS_Weapon", color: SIMD3<Float>(0.0600, 0.0700, 0.1100), glow: false, triangles: mantletTSWeapon),
             ]),
+        ],
+        markers: [
         ])
 
     /// Barrel / TS_Weapon: 66 triangles.

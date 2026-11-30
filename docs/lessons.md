@@ -12,6 +12,9 @@ These are the things that turned out to matter.
   with that one number. Separate guesses per part don't add up.
 - **Complete what the paper cut off.** Designers draw half a symmetric thing when the paper runs out. Mirror the
   half you can see, and say you did.
+- **Keep the exaggeration.** In the first test with an outside sketch, a scorpion, the near pincer was read as
+  "bigger only because it is nearer", and both were built small. The designer's first note was that the pincers
+  were too small. Character parts are drawn big on purpose.
 - **Say how you read it.** "The swooshes behind the pods are flames, not feathers" is a one-line correction for
   the designer. A wrong model is three rounds. (The flames really were read as feathers first.)
 
@@ -41,6 +44,8 @@ These are the things that turned out to matter.
 - **Build in your own scene.** The designer may have a file open in Blender. Don't replace it.
 - **Headless for anything animated or batch.** `Blender -b file.blend --python ...` renders and exports
   deterministically. The UI's timeline doesn't update scenes that aren't active in the window.
+- **Effects belong to the game.** A laser modelled as a stretched box looks like cardboard and stays in the export.
+  Model the muzzle, mark it with an empty, and keep the beam in a preview-only FX collection, rendered with glow.
 - **Bake what can be baked.** Ambient occlusion in the corners, glow edges in a bit mask: the phone does no extra
   work for either.
 - **Sounds from code.** Every effect in the game is synthesised: a sentence brief, a function, a render, a

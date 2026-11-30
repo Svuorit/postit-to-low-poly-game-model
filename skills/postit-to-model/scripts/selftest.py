@@ -3,7 +3,7 @@ exports it in every format.
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python <skill>/scripts/selftest.py [-- OUT]
 
-Writes into OUT (default ./build/selftest): the renders, views.png, game_size.png, selftest.blend, Selftest.glb,
+Writes into OUT (default ./build/selftest): the renders, views.png, game_size.png, glow.png, selftest.blend, Selftest.glb,
 Selftest.usdz and SelftestModel.swift. If it ends with "selftest ok", Blender and the exporters work.
 """
 
@@ -32,6 +32,11 @@ def build():
     fins = [mk.rotate(mk.move(mk.block(0.18, 0.12, 0.14, z0=0.88), (0.55, 0, 0)), a) for a in (0, 120, 240)]
     ring = mk.mesh_object("ring", mk.merge(*fins), coll, body, origin=(0, 0, 0.95))
     mk.spin(ring, (0, 0, 1), 60)
+    # Where the beacon shoots from, and a preview-only beam: the marker is exported, the beam is not.
+    mk.marker(coll, "MuzzleTop", (0, 0, 1.2), direction=(0, 0, 1))
+    fx = mk.fx_collection(coll)
+    beam = mk.mesh_object("Beam", mk.cylinder(0.06, 1.6, seg=6, center=(0, 0, 2.0)), fx,
+                          mk.material("BeamGlow", (1.0, 0.25, 0.35), glow=True))
     mk.view_cameras(coll, size=1.6, target=(0, 0, 0.55))
     mk.setup_render(sc)
     return sc
@@ -44,6 +49,9 @@ def main():
              for cam in ("CamFront", "CamSide", "CamGame", "CamIso")]
     mk.stitch([[mk.load(p, height=400) for p in shots]], os.path.join(OUT, "views.png"))
     mk.game_size_strip(sc, "CamGame", os.path.join(OUT, "game_size.png"))
+    mk.setup_render(sc, look="glow")
+    mk.render(sc, "CamIso", os.path.join(OUT, "glow.png"), size=(800, 640))
+    mk.setup_render(sc)
     blend = mk.save(sc, os.path.join(OUT, "selftest.blend"))
 
     import export_model

@@ -246,6 +246,33 @@ def spin(ob, axis=(0, 0, 1), degrees_per_second=90.0):
     return ob
 
 
+def marker(coll, name, location, parent=None, direction=(0, -1, 0)):
+    """An empty marking where something leaves the model: a shot, a beam, a flame (name it "Muzzle..."), or where
+    something attaches ("Socket..."). Parent it to the piece it rides on, so it follows the animation. Its local
+    +Y points along `direction`. The exporters keep it as a node (glb, usdz) or a marker (Swift); the game draws
+    the effect there. Model the emitter, never the effect itself."""
+    ob = bpy.data.objects.new(name, None)
+    ob.empty_display_type = "SINGLE_ARROW"
+    ob.empty_display_size = 0.3
+    coll.objects.link(ob)
+    ob.location = location
+    ob.rotation_euler = Vector(direction).to_track_quat("Y", "Z").to_euler()
+    if parent is not None:
+        ob.parent = parent
+        ob.matrix_parent_inverse = parent.matrix_world.inverted()
+    return ob
+
+
+def fx_collection(parent_coll):
+    """A collection named "FX" for preview-only effects: a laser beam, a muzzle flash, flames. Renders show them so
+    the designer sees the attack; the exporters leave them out, because the game draws effects itself."""
+    c = bpy.data.collections.get("FX")
+    if c is None:
+        c = bpy.data.collections.new("FX")
+        parent_coll.children.link(c)
+    return c
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # Cameras and renders
 # ---------------------------------------------------------------------------------------------------------------
@@ -281,9 +308,13 @@ def view_cameras(parent_coll, size, target=(0, 0, 0), pitch=GAME_PITCH, yaw=-25.
     return coll
 
 
-def setup_render(sc, background=BACKGROUND):
-    """Workbench with material colours, cavity and an outline: fast (well under a second a frame) and close to
-    how the model reads in the app."""
+def setup_render(sc, background=BACKGROUND, look="solid"):
+    """look "solid": Workbench with material colours, cavity and an outline. Fast (well under a second a frame) and
+    close to how the model reads in a game. Use it for shape reviews.
+    look "glow": EEVEE with a key and a rim light and bloom, so glowing materials, lasers and flames read as light
+    rather than as cardboard. Use it whenever the model has lights or an FX collection."""
+    if look == "glow":
+        return _setup_glow(sc, background)
     sc.render.engine = "BLENDER_WORKBENCH"
     sh = sc.display.shading
     sh.light = "STUDIO"
@@ -298,6 +329,54 @@ def setup_render(sc, background=BACKGROUND):
     world = bpy.data.worlds.get("MK_World") or bpy.data.worlds.new("MK_World")
     world.color = background
     sc.world = world
+    sc.render.film_transparent = False
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+
+
+def _setup_glow(sc, background):
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.view_settings.view_transform = "Standard"     # AgX washes saturated reds and fire out to pink
+    sc.eevee.taa_render_samples = 32
+    world = bpy.data.worlds.get("MK_WorldGlow") or bpy.data.worlds.new("MK_WorldGlow")
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (*background, 1)
+    bg.inputs[1].default_value = 1.0
+    sc.world = world
+    if not any(o.type == "LIGHT" for o in sc.objects):
+        for name, energy, colour, direction in (("MK_Key", 2.2, (1.0, 0.95, 0.9), (-0.6, -1.0, 1.2)),
+                                                ("MK_Rim", 1.4, (0.55, 0.65, 1.0), (0.8, 1.0, 0.9))):
+            lt = bpy.data.lights.new(name, "SUN")
+            lt.energy = energy
+            lt.color = colour
+            ob = bpy.data.objects.new(name, lt)
+            sc.collection.objects.link(ob)
+            ob.rotation_euler = Vector(direction).to_track_quat("Z", "Y").to_euler()
+    try:   # bloom through the compositor (Blender 5 node groups); skipped quietly where the API differs
+        ng = bpy.data.node_groups.get("MK_Bloom")
+        if ng is None:
+            ng = bpy.data.node_groups.new("MK_Bloom", "CompositorNodeTree")
+            ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            rl = ng.nodes.new("CompositorNodeRLayers")
+            gl = ng.nodes.new("CompositorNodeGlare")
+            out = ng.nodes.new("NodeGroupOutput")
+            ng.links.new(rl.outputs["Image"], gl.inputs["Image"])
+            ng.links.new(gl.outputs["Image"], out.inputs["Image"])
+        for n in ng.nodes:
+            if n.bl_idname == "CompositorNodeRLayers":
+                n.scene = sc
+            if n.bl_idname == "CompositorNodeGlare":
+                for key, value in (("Type", "Bloom"), ("Quality", "High"), ("Threshold", 1.0), ("Strength", 0.6),
+                                   ("Size", 0.65)):
+                    try:
+                        n.inputs[key].default_value = value
+                    except (TypeError, KeyError):
+                        pass
+        sc.compositing_node_group = ng
+        sc.render.use_compositing = True
+    except (AttributeError, KeyError, TypeError):
+        pass
     sc.render.film_transparent = False
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
@@ -396,6 +475,34 @@ def stitch(rows, out, gap=12, bg=0.07):
     return write_png(canvas, out)
 
 
+def rectify(path, corners, out, aspect=None, width=1600):
+    """Straightens a photo taken at an angle. `corners` are the paper's four corners in the photo's pixels,
+    top-left, top-right, bottom-right, bottom-left (read them off `sketch_grid`). The paper comes out as a flat
+    rectangle `width` pixels wide. `aspect` is its height / width (1.0 for a square post-it, 1.414 for A4 upright);
+    left out, it is guessed from the corners, which a steep angle skews. Measure the sketch on the rectified image:
+    a photo at an angle makes the near end of the drawing look bigger than it is."""
+    import numpy as np
+    a = load(path)
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = corners
+    if aspect is None:
+        w_est = (math.hypot(x1 - x0, y1 - y0) + math.hypot(x2 - x3, y2 - y3)) / 2
+        h_est = (math.hypot(x3 - x0, y3 - y0) + math.hypot(x2 - x1, y2 - y1)) / 2
+        aspect = h_est / max(w_est, 1)
+    W, H = int(width), int(round(width * aspect))
+    rows, rhs = [], []
+    for (u, v), (x, y) in zip(((0, 0), (W - 1, 0), (W - 1, H - 1), (0, H - 1)), corners):
+        rows.append([u, v, 1, 0, 0, 0, -u * x, -v * x])
+        rhs.append(x)
+        rows.append([0, 0, 0, u, v, 1, -u * y, -v * y])
+        rhs.append(y)
+    h = np.append(np.linalg.solve(np.array(rows, float), np.array(rhs, float)), 1.0).reshape(3, 3)
+    us, vs = np.meshgrid(np.arange(W), np.arange(H))
+    src = h @ np.stack([us.ravel(), vs.ravel(), np.ones(W * H)])
+    sx = np.clip(np.round(src[0] / src[2]).astype(int), 0, a.shape[1] - 1)
+    sy = np.clip(np.round(src[1] / src[2]).astype(int), 0, a.shape[0] - 1)
+    return write_png(a[sy, sx].reshape(H, W, 4), out)
+
+
 def sketch_grid(path, out, step=100, crop=None, zoom=1):
     """The sketch with a pixel grid over it: a thin line every `step` px and a strong one every 5 steps, counted
     from the top left of the whole image (also inside a `crop`). Read shapes off it in sketch pixels, then convert
@@ -445,3 +552,17 @@ def game_size_strip(sc, cam, out, sizes=(48, 64, 96), big=600):
     row.append(load(tmp))
     os.remove(tmp)
     return stitch([row], out)
+
+
+def motion_strip(sc, cam, frames, out, size=(600, 480), rows=1):
+    """Key frames of the animation side by side: how the designer reviews motion without a video player. Pick
+    frames at the poses that matter (rest, wind-up, strike, recovery), not evenly spaced ones."""
+    tmp = os.path.join(os.path.dirname(os.path.abspath(out)), "_mk_frame.png")
+    imgs = []
+    for f in frames:
+        render(sc, cam, tmp, size=size, frame=f)
+        imgs.append(load(tmp))
+    os.remove(tmp)
+    per = -(-len(imgs) // rows)
+    return stitch([imgs[i:i + per] for i in range(0, len(imgs), per)], out)
+

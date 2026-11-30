@@ -76,9 +76,10 @@ example folder, so you can try the loop on it yourself:
 ```
 skills/postit-to-model/       the skill: what the plugin installs
   SKILL.md                    the loop, step by step, for Claude
-  scripts/modelkit.py         build helpers: scenes, leaning blocks, profiles from traced outlines, cylinders,
-                              bevels, mirroring, cameras that match the sketch and the game, renders, comparison
-                              sheets, sketch grids, the game-size strip
+  scripts/modelkit.py         build helpers: sketch grids and straightening angled photos, scenes, leaning
+                              blocks, profiles from traced outlines, cylinders, bevels, mirroring, muzzle markers
+                              and preview-only effects, cameras that match the sketch and the game, solid and
+                              glowing renders, comparison sheets, the game-size strip, motion strips
   scripts/export.sh           .blend -> glb (default), usdz or Swift, animation included
   scripts/export_swift.py     the Swift route: pieces, colour roles, baked ambient occlusion, pivots, tracks,
   scripts/glow.py, aolib.py   optional outline edges

@@ -1,8 +1,25 @@
 # What to say to Claude
 
 These are prompts for each step of the loop, close to what was actually said while making the game. Claude follows
-the skill (`SKILL.md`) for the how. Your part is to say what the thing is, how big it is, and what's wrong with it. Write in
-whatever language you think in (the originals were in Finnish).
+the skill (`SKILL.md`) for the how. Your part is to say what the thing is, how big it is, and what's wrong with it.
+Write in whatever language you think in (the originals were in Finnish).
+
+## Before you send: drawing and photographing
+
+Any drawing works, but these make the first version closer:
+
+- **Photograph straight down**, with the whole paper in the frame and even light without your hand's shadow. A
+  photo at an angle makes the near end of the drawing look bigger. Claude can straighten it, but a flat photo is
+  better.
+- **Choose the view that matters.**
+  - A creature that crawls on the floor reads best from the top, with a side view for height.
+  - A boss that faces the player reads best from the front.
+  - A three-quarter view is fine for the feel, but then Claude estimates the proportions.
+- **Draw the parts that carry the character as big as you mean them.** Claude keeps big claws big. If a size could
+  be perspective, say which you meant.
+- **Say in words what the drawing can't show:** what moves, what shoots, what glows, how big it is in the game.
+- **Draw effects (lasers, flames, muzzle flashes) if you like.** Claude reads them as the attack, models where they
+  come from, and shows them in previews. The game draws them.
 
 ## 0. Check the setup
 
@@ -40,6 +57,8 @@ Keep it short and visual, one or two changes a round.
 > The claws should be chunkier and the dome darker. Everything else is good.
 
 > Closer. The top should curve like in the sketch, it's flat now.
+
+> The pincers are too small. Make them as big as in the sketch, bigger than you think is realistic.
 
 ## 4. Choose between options
 

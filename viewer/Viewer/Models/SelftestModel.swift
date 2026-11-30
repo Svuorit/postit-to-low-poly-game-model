@@ -21,6 +21,9 @@ enum SelftestModel {
             ExportedPiece(name: "ring", pivot: SIMD3<Float>(0.0000, 0.9500, 0.0000), spin: SIMD4<Float>(0.0000, 1.0000, 0.0000, 60.00), track: nil, parts: [
                 ExportedPart(material: "Body", color: SIMD3<Float>(0.6200, 0.0500, 0.1600), glow: false, triangles: ringBody),
             ]),
+        ],
+        markers: [
+            ExportedMarker(name: "MuzzleTop", piece: nil, position: SIMD3<Float>(0.0000, 1.2000, 0.0000), direction: SIMD3<Float>(0.0000, 1.0000, -0.0000)),
         ])
 
     /// base / Body: 44 triangles.

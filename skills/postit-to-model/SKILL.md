@@ -21,16 +21,28 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
 - `art/<name>/<name>.blend`: the saved model.
 - The export goes wherever the game reads models from: glb for most engines, usdz for RealityKit/SceneKit, or
   Swift arrays for a hand-written Metal renderer.
+- In the project's notes, refer to the scripts as "the postit-to-model skill's scripts/export.sh". Don't write
+  out the install path: a plugin's path holds its version and changes with every update.
 
 ## The loop
 
 1. **Read the sketch closely before building.**
    - Put a pixel grid over it: `modelkit.sketch_grid(photo, out, step=100)`. Zoom into details with
      `crop=(x0, y0, x1, y1), zoom=2`.
+   - If the photo was taken at an angle (the paper's edges aren't square to the frame), straighten it first.
+     Read the paper's four corners off the grid, then run `modelkit.rectify(photo, corners, out, aspect=...)` and
+     measure on that. A photo at an angle makes the near end of the drawing look bigger than it is. If a corner is
+     out of the frame, extend the paper's visible edges to where they would meet.
    - Trace outlines in sketch pixels around one key centre.
    - Convert everything with one scale constant tied to a known game size ("fits a 1.7 unit hitbox", "the ring's
      radius is 3.1").
    - Name the views. A sketch is usually a front view, a side view, or a front view seen a little from above.
+   - A three-quarter or perspective sketch works too. Say that it is one, allow for the foreshortening, and build a
+     first pass. Ask for a quick top or side view only if exact proportions matter.
+   - Keep the sketch's proportions, above all for the parts that carry the character: claws, eyes, weapons, horns.
+     Designers exaggerate them on purpose. Don't tone them down towards real anatomy. When a size could be either
+     perspective or exaggeration, take the bigger reading. (A scorpion's near pincer was read as "bigger only
+     because it is nearer", both were built small, and that was the designer's first correction.)
 2. **Say how you read it in a few short lines**, before or with the first build: what each line is (a panel, a
    recess, a hatch) and what you inferred in 3D.
    - Where the paper ran out on a symmetric design, mirror the half you can see (`modelkit.mirror_x`) and say so.
@@ -51,12 +63,21 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
      - `mk.bevel` and `mk.mirror_x` add modifiers.
      - `mk.merge` and `mk.move`/`mk.rotate` combine and place pieces.
    - Keep it low poly: a small enemy is 300–500 triangles, a boss a few thousand.
-   - Animate with ordinary keyframes on objects or parent empties, over the scene's frame range.
+   - Animate with ordinary keyframes on objects or parent empties, over the scene's frame range. Build every motion
+     the user asked for into the first version.
+   - Model the emitter, not the effect. Lasers, muzzle flashes, flames and sparks are drawn by the game.
+     - Mark where each leaves the model with `mk.marker(coll, "MuzzleTail", location, parent=piece,
+       direction=...)`. The marker is exported, so the game knows where to draw the effect.
+     - To show the attack in previews, put the beam or flash in `mk.fx_collection(coll)` with a "Glow" material.
+       The collection is rendered but never exported.
 4. **Show it beside the sketch after every build step.**
    - Use `mk.view_cameras(coll, size)`: CamFront and CamSide match the sketch's views orthographically, CamGame is
      the game's camera angle (30° down by default), and CamIso is three-quarter.
    - Then run `mk.setup_render(sc)`, `mk.render(sc, "CamFront", path)` and `mk.compare(sketch, [renders], out)`.
    - Show front, side and the game angle. A straight front view matches the sketch but reads flat.
+   - When the model has lights or FX, render with `mk.setup_render(sc, look="glow")` (EEVEE with bloom).
+     Workbench draws a laser or a muzzle flash as flat cardboard.
+   - Show motion as a strip of key poses: `mk.motion_strip(sc, "CamGame", [rest, wind-up, strike, ...], out)`.
    - Keep images you read small (800–1100 px wide).
 5. **Judge it at the size it will be played at** before calling it done: `mk.game_size_strip(sc, "CamGame", out)`.
    - Close-up approval isn't approval at 50 pt. Thin blades, strips, posts and tip balls turn to noise there.
@@ -65,8 +86,8 @@ Ask once, then keep to it (and note it in the project's CLAUDE.md):
    - Save with `mk.save(sc, "art/<name>/<name>.blend")`.
    - Export with `SKILL_DIR/scripts/export.sh art/<name>/<name>.blend --scene <Scene> [--format glb|usdz|swift]
      --out <dir>`.
-   - Objects named `_…` or in a collection named Cameras or Helpers stay out of the export: use them for floors and
-     guides.
+   - Objects named `_…` or in a collection named Cameras, Helpers or FX stay out of the export: use them for
+     floors, guides and preview effects. Markers (`Muzzle…`, `Socket…` empties) go in.
    - Animation goes in as one clip.
 7. **Check it where it will be used.** Open the glb in the engine, the usdz in Quick Look (it opens on an iPhone
    from Files or Messages), or the Swift model in the Metal viewer from this skill's repository.

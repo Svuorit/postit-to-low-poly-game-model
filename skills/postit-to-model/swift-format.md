@@ -22,6 +22,7 @@ This is a proper rotation, so faces keep their winding. One Blender unit is one 
 | `groundY` | Where the ground is, if the .blend has a helper named `_Ground`, `_Deck` or `_Floor` (its top face). The viewer lays its deck there and hides what lies below it. |
 | `animationFPS` | The sampling rate of the pieces' tracks, or nil if nothing moves. |
 | `pieces` | One per visible mesh object. |
+| `markers` | Empties named `Muzzle…` or `Socket…`: where a shot, beam or flame leaves the model, or where something attaches. Each has a `position`, a `direction` (the empty's local +Y) and the `piece` it rides on (apply that piece's matrix first, so the marker follows the animation). |
 
 ## Piece
 

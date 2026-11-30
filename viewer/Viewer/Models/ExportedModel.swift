@@ -19,6 +19,8 @@ struct ExportedModel: Identifiable {
     /// Frames a second of the pieces' tracks, if the model is animated.
     let animationFPS: Float?
     let pieces: [ExportedPiece]
+    /// Where shots, beams or flames leave the model, or where things attach (empties named Muzzle... or Socket...).
+    let markers: [ExportedMarker]
 
     var id: String { name }
     var center: SIMD3<Float> { (boundsMin + boundsMax) / 2 }
@@ -40,4 +42,13 @@ struct ExportedPart {
     let color: SIMD3<Float>
     let glow: Bool
     let triangles: [Float]
+}
+
+/// An empty named Muzzle... or Socket... in Blender, at rest. Draw effects from `position` along `direction`; if
+/// `piece` is set, apply that piece's matrix first, so the marker follows its animation.
+struct ExportedMarker {
+    let name: String
+    let piece: Int?
+    let position: SIMD3<Float>
+    let direction: SIMD3<Float>
 }

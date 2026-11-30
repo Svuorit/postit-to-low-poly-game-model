@@ -7,9 +7,10 @@
     swift only: --no-ao  --no-glow  --no-animation  --rays N  --ao-distance D
 
 - glb works in Unity, Godot, Unreal, three.js, Blender and most engines. USDZ is Apple's format.
-- Every visible mesh object of the scene goes in, with its modifiers applied (bevels, mirrors). Objects named
-  "_..." and objects in a collection named "Cameras" or "Helpers" stay out: use them for floors, guides and
-  reference images.
+- Every visible mesh object of the scene goes in, with its modifiers applied (bevels, mirrors), and so do empties
+  named "Muzzle..." or "Socket..." (where the game draws a shot or beam, or attaches something). Objects named
+  "_..." and objects in a collection named "Cameras", "Helpers" or "FX" stay out: use them for floors, guides,
+  reference images and preview-only effects.
 - Animation goes in for every format: keyframes, parents and drivers, over the scene's frame range.
 - Materials go in with their colours. A material whose name contains "Glow" (or custom property glow = 1) is
   emissive.
@@ -29,8 +30,9 @@ import export_swift  # noqa: E402
 
 
 def exportable(sc):
-    """The scene's model objects, plus the parents they hang from (an animated empty moves its children)."""
-    obs = {o for o in sc.collection.all_objects if not export_swift.skipped(o)}
+    """The scene's model objects and markers (Muzzle... / Socket... empties), plus the parents they hang from (an
+    animated empty moves its children)."""
+    obs = {o for o in sc.collection.all_objects if not export_swift.skipped(o) or export_swift.is_marker(o)}
     for o in list(obs):
         p = o.parent
         while p is not None:
