@@ -359,9 +359,9 @@ def setup_render(sc):
     sh.show_shadows = True
     sh.shadow_intensity = 0.35
     sh.background_type = "VIEWPORT"
-    sh.background_color = (0.16, 0.17, 0.2)
+    sh.background_color = (0.012, 0.014, 0.026)
     world = bpy.data.worlds.get("TS_World") or bpy.data.worlds.new("TS_World")
-    world.color = (0.16, 0.17, 0.2)
+    world.color = (0.012, 0.014, 0.026)
     sc.world = world
     sc.render.film_transparent = False
     sc.render.resolution_percentage = 100

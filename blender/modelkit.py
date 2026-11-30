@@ -34,7 +34,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 GAME_PITCH = 30.0      # degrees: how steeply the app's camera looks down at the model (the viewer uses the same)
-BACKGROUND = (0.035, 0.04, 0.06)
+BACKGROUND = (0.012, 0.014, 0.026)   # dark navy: the same as the viewer's floor and the gallery
 
 
 # ---------------------------------------------------------------------------------------------------------------

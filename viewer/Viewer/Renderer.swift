@@ -81,7 +81,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// A +HIDDEN barycentric component pushes that edge thousands of pixels away, so it never draws.
     private static let hidden: Float = 10
     /// The clear colour, linear; the deck is drawn in it too.
-    private static let background = SIMD4<Float>(0.010, 0.012, 0.020, 1)
+    private static let background = SIMD4<Float>(0.012, 0.014, 0.026, 1)
 
     init?(view: MTKView, state: ViewerState) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
