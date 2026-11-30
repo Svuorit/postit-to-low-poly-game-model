@@ -123,8 +123,7 @@ look, but the default look is flat-shaded faces with baked occlusion. See [docs/
 
 ## Why scripts and not hand modelling
 
-The designer behind this is a visual designer, not a 3D modeller. The scripts made it possible to stay a
-designer: draw, look and say what's wrong. Each model is reproducible, its docstring records how the sketch was
+The designer behind this isn't a 3D modeller. The scripts made it possible to stay a designer: draw, look and say what's wrong. Each model is reproducible, its docstring records how the sketch was
 read, and changes are diffs. Low-poly, flat-shaded models suit this well. They are mostly leaning blocks, extruded
 outlines and a few cylinders, which a script describes in fewer lines than a sculpt would take.
 

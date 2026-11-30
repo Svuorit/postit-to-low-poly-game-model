@@ -1,7 +1,7 @@
 # Lessons from making a game this way
 
-This package was pulled out of a real project: an iOS arcade shooter designed by one visual designer (no 3D
-modelling background) and built with Claude Code. In it, every enemy, boss and prop started as a post-it sketch.
+This package was pulled out of a real project: an iOS arcade shooter designed by one designer (no 3D modelling
+background) and built with Claude Code. In it, every enemy, boss and prop started as a post-it sketch.
 These are the things that turned out to matter.
 
 ## Reading sketches
