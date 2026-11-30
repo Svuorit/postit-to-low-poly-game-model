@@ -1,31 +1,45 @@
 # Setup
 
-You need a Mac with:
+You need:
 
-- **Blender** 4.2 or newer (developed on 5.2). Scripts expect it at `/Applications/Blender.app`. Set `BLENDER` to
-  the binary if yours is elsewhere.
-- **Xcode** 16 or newer for the viewer (it uses folder-synchronised groups). An Apple ID is enough to run it on
-  your own iPhone.
-- **Claude Code** (CLI or desktop) to run the loop.
-- The **Blender MCP server**, so Claude can build in the Blender you have open and you can watch the model appear.
-  It isn't needed for the headless scripts (export, selftest), only for the live loop.
+- **Claude Code** (CLI or desktop).
+- **Blender** 4.2 or newer (developed on 5.2). The scripts expect it at `/Applications/Blender.app`. Set `BLENDER`
+  to the binary if yours is elsewhere.
+- **Optional: the Blender MCP server.** With it, Claude builds in the Blender you have open, and you watch the model
+  appear. Without it, Claude runs the same build scripts headless and shows you renders.
+- **Optional: Xcode 16+** for the repo's Metal viewer (Swift export). glb and usdz don't need it.
 
-## 1. Check Blender and the exporter
+## 1. Install the skill
 
-```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/selftest.py
+As a plugin, in Claude Code:
+
+```
+/plugin marketplace add Svuorit/postit-to-low-poly-game-model
+/plugin install postit-to-low-poly-game-model@svuorit
 ```
 
-This builds a small test model, renders it to `build/selftest/` and exports
-`viewer/Viewer/Models/SelftestModel.swift`. It takes about two seconds.
+Or copy the skill folder by hand, for yourself or for one project:
 
-## 2. Check the viewer
+```bash
+git clone https://github.com/Svuorit/postit-to-low-poly-game-model
+cp -R postit-to-low-poly-game-model/skills/postit-to-model ~/.claude/skills/          # every project
+cp -R postit-to-low-poly-game-model/skills/postit-to-model <your project>/.claude/skills/   # one project
+```
 
-Open `viewer/Viewer.xcodeproj` and run it on a simulator, or on your iPhone (pick your team under Signing &
-Capabilities). You should see the turret rise out of its hatch. Drag to turn it, pinch to zoom, tap to stop the
-turntable and double-tap to reset the camera. **Game size** shows the model at the size it would be in play.
+Start a new Claude Code session so the skill loads.
 
-## 3. Connect Blender to Claude (Blender MCP)
+## 2. Check Blender and the exporters
+
+Ask Claude: "Run the postit-to-model selftest." Or run it yourself, from the plugin or skill folder:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python skills/postit-to-model/scripts/selftest.py
+```
+
+It builds a small test model, renders it, and exports it as glb, usdz and Swift into `build/selftest/`. It takes a
+few seconds and ends with "selftest ok".
+
+## 3. Connect Blender to Claude (Blender MCP, optional)
 
 Use the official Blender Lab server ([blender.org/lab/mcp-server](https://www.blender.org/lab/mcp-server/); source at
 projects.blender.org/lab/blender_mcp). One way to install it without extra tools is to use Blender's own Python:
@@ -38,15 +52,18 @@ claude mcp add --scope user blender -- ~/.local/share/blender-mcp/venv/bin/blend
 ```
 
 Then install the server's Blender add-on (the `mcp-<version>.zip` from the same release) in Blender. Go to
-Preferences → Add-ons → Install from Disk and turn on Auto Start. It listens on localhost:9876. Start a new
-Claude Code session so the `blender` tools load. Check by asking Claude to list the objects in your open scene.
+Preferences → Add-ons → Install from Disk and turn on Auto Start. It listens on localhost:9876. Start a new Claude
+Code session so the `blender` tools load. Check by asking Claude to list the objects in your open scene.
 
 Notes:
 - If you upgrade Blender, its bundled Python moves and the venv breaks. Make it again.
-- The server's `*_for_cli` tools need `BLENDER_PATH` set in its MCP config. The headless scripts here call Blender
+- The server's `*_for_cli` tools need `BLENDER_PATH` set in its MCP config. The skill's scripts call Blender
   directly and don't need it.
 
-## 4. Give Claude the context
+## 4. The Metal viewer (optional)
 
-Open Claude Code in this folder (or copy `CLAUDE.md` and `blender/` into your project). Send a photo of a sketch
-and say what it is and roughly how big it is in your game. `CLAUDE.md` tells Claude the rest.
+Export a model with `--format swift --out viewer/Viewer/Models`, open `viewer/Viewer.xcodeproj` and run it on a
+simulator, or on your iPhone (pick your team under Signing & Capabilities).
+- Drag to turn the model, pinch to zoom, tap to stop the turntable and double-tap to reset the camera.
+- **Game size** shows the model at the size it would be in play.
+- **Solid** is flat-shaded faces with baked occlusion. **Neon** adds glowing outlines.

@@ -1,6 +1,9 @@
+// Types for models exported with postit-to-model (export.sh --format swift copies this file next to them).
+// See ../swift-format.md. Do not edit the copy next to your models: export again to refresh it.
+
 import simd
 
-/// A model written by blender/export_swift.py (see docs/export-format.md).
+/// A model written by the postit-to-model exporter (export.sh --format swift; see swift-format.md).
 ///
 /// Pieces sit together in model space at rest. A piece turns or moves about its `pivot`; `spin` (axis xyz, degrees
 /// per second in w) is an optional hint from Blender that the viewer plays, and `track` is the piece's sampled

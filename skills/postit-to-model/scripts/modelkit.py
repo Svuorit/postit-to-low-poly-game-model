@@ -1,10 +1,10 @@
-"""postit-to-low-poly-game-model: helpers for Blender build scripts (Blender 4.2+ / 5.x, run inside Blender).
+"""postit-to-model: helpers for Blender build scripts (Blender 4.2+ / 5.x, run inside Blender).
 
 A build script turns one paper sketch into one low-poly model. It imports this module, builds the model in a scene
 of its own (so the file the user has open is never replaced), renders it beside the sketch and saves a .blend that
-`export_swift.py` turns into a Swift file for the Metal viewer.
+`export.sh` turns into glb, usdz or Swift.
 
-Conventions (export_swift.py relies on them):
+Conventions (the exporters rely on them):
 - Blender Z is up, the model's front (the side the camera sees) faces -Y, and 1 Blender unit is 1 app unit.
 - One object per piece that moves on its own. The object's origin is its pivot.
 - A material is a colour role. The exporter takes the colour from the material's viewport colour
@@ -15,7 +15,7 @@ Conventions (export_swift.py relies on them):
 
 Typical use from a build script run through the Blender MCP server:
 
-    import sys; sys.path.append("/path/to/postit-to-low-poly-game-model/blender")
+    import sys; sys.path.append("<skill dir>/scripts")
     import modelkit
     sc, coll = modelkit.scene("Lamp")
     body = modelkit.material("Body", (0.55, 0.08, 0.12))

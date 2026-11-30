@@ -23,7 +23,7 @@ meant, not only what was built.
 - 374 triangles for the turret itself, plus 82 for the hatch.
 - It is modelled at game size. The cowl is 1.56 × 1.08 × 1.62 units and fits the game's 1.7 unit hitbox, with the
   barrel sticking out in front.
-- The rise lasts about four seconds at 24 fps and is sampled into the export.
+- The rise lasts about four seconds at 24 fps and goes into the export as one clip.
 
 ## Run it
 
@@ -31,8 +31,9 @@ meant, not only what was built.
 # Build the model and save turret.blend plus renders (headless, a couple of seconds)
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python example/turret/build_turret.py
 
-# Export it for the viewer (writes viewer/Viewer/Models/TurretModel.swift)
-blender/export.sh example/turret/turret.blend --scene Turret
+# Export it: glb next to the .blend, or Swift for the repo's viewer
+skills/postit-to-model/scripts/export.sh example/turret/turret.blend --scene Turret
+skills/postit-to-model/scripts/export.sh example/turret/turret.blend --scene Turret --format swift --out viewer/Viewer/Models
 ```
 
 Or have Claude run it in your open Blender through MCP:
@@ -46,5 +47,5 @@ Give Claude `sketch.jpg` without the script and see how its reading compares:
 > Don't look at build_turret.py. Read the sketch off a grid, tell me how you read it, then build it with modelkit
 > as turret_mine/build_turret.py and show it beside the sketch.
 
-This script predates `blender/modelkit.py`. It builds everything with bmesh directly, as it was written in the
+This script predates the skill's `modelkit.py`. It builds everything with bmesh directly, as it was written in the
 session. New build scripts can use modelkit for scenes, shapes, cameras and comparison sheets.

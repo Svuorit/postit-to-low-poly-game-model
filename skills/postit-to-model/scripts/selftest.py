@@ -1,10 +1,10 @@
 """Checks the setup end to end without a sketch: builds a small test model with modelkit, renders it, saves it and
-exports it for the viewer.
+exports it in every format.
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/selftest.py
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python <skill>/scripts/selftest.py [-- OUT]
 
-Writes build/selftest/ (renders and selftest.blend) and viewer/Viewer/Models/SelftestModel.swift. If this runs and
-the viewer shows the Selftest model, Blender, the exporter and Xcode are all set.
+Writes into OUT (default ./build/selftest): the renders, views.png, game_size.png, selftest.blend, Selftest.glb,
+Selftest.usdz and SelftestModel.swift. If it ends with "selftest ok", Blender and the exporters work.
 """
 
 import os
@@ -13,8 +13,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import modelkit as mk  # noqa: E402
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT = os.path.join(ROOT, "build", "selftest")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = os.path.abspath(ARGS[0] if ARGS else os.path.join("build", "selftest"))
 
 
 def build():
@@ -46,8 +46,11 @@ def main():
     mk.game_size_strip(sc, "CamGame", os.path.join(OUT, "game_size.png"))
     blend = mk.save(sc, os.path.join(OUT, "selftest.blend"))
 
+    import export_model
     import export_swift
-    export_swift.export(sc, "Selftest", export_swift.DEFAULT_OUT, blend_path=blend)
+    export_model.export_standard(sc, "glb", os.path.join(OUT, "Selftest.glb"))
+    export_model.export_standard(sc, "usdz", os.path.join(OUT, "Selftest.usdz"))
+    export_swift.export(sc, "Selftest", OUT, blend_path=blend)
     print("selftest ok:", OUT)
 
 

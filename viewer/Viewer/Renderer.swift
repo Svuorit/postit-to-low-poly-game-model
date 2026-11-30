@@ -194,7 +194,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         // The deck: where the .blend marks the ground, else just under the model. Only what is above it counts
         // for framing.
         let lo = model.boundsMin, hi = model.boundsMax
-        let floorY = min(max(model.groundY ?? lo.y, lo.y), hi.y)
+        // A little under the ground, so parts lying flush with it (a hatch's doors) stay in sight: the viewer's
+        // deck has no holes, unlike a game's.
+        let ground = model.groundY.map { $0 - 0.05 * model.radius } ?? lo.y
+        let floorY = min(max(ground, lo.y), hi.y)
         let shownMin = SIMD3<Float>(lo.x, max(lo.y, floorY), lo.z)
         let r = max(simd_length(hi - shownMin) / 2, 0.01)
         let center = (shownMin + hi) / 2

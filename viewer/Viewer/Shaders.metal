@@ -84,13 +84,13 @@ fragment float4 solid_fragment(SolidOut in [[stage_in]],
     glass *= ao;
     float3 neon = glass + c * 1.6 * (edge + halo * 0.05);
 
-    // Solid: flat-shaded faces in the object's own colour, the outline a lighter shade of the face.
+    // Solid: flat-shaded faces in the object's own colour, shaped by the baked occlusion; no outlines.
     // Colours are evened out by luminance so pale ones (cyan, green) don't turn pastel beside deep ones.
     float lum = dot(c, float3(0.2126, 0.7152, 0.0722));
     float3 albedo = c * (0.45 / max(lum, 0.2));
     float shade = 0.18 + 0.6 * ndl + 0.22 * sky;
     float3 painted = albedo * (0.32 * shade + 0.06 * fres) * ao;
-    float3 solid = mix(painted, painted * 1.9 + c * 0.08, edge * 0.85);
+    float3 solid = painted;
 
     return float4(mix(neon, solid, u.params.y), 1.0);
 }

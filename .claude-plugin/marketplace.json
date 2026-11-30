@@ -1,0 +1,14 @@
+{
+  "name": "svuorit",
+  "description": "Claude Code plugins by Sami Vuoritie: game art from paper sketches.",
+  "owner": {
+    "name": "Sami Vuoritie"
+  },
+  "plugins": [
+    {
+      "name": "postit-to-low-poly-game-model",
+      "source": "./",
+      "description": "Paper sketch to low-poly 3D game model with Claude and Blender: glTF, USDZ or Swift for Metal."
+    }
+  ]
+}

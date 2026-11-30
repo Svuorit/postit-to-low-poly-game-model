@@ -13,11 +13,11 @@ Blender axes: Z up, the front (towards the player) is -Y, one Blender unit is on
 Run inside Blender (MCP):  ns = {}; exec(open(PATH).read(), ns); ns["build"]()
 Headless, it builds and saves example/turret/turret.blend:
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python example/turret/build_turret.py
-Then export it for the viewer:  blender/export.sh example/turret/turret.blend --scene Turret
+Then export it:  skills/postit-to-model/scripts/export.sh example/turret/turret.blend --scene Turret [--format swift]
 Everything goes into the scene "Turret", collections "TurretSketch" and "TurretHatch", which a rebuild clears first.
 The deck round the hatch is named "_Deck": renders show it, the exporter leaves it out (an app has its own floor).
 
-This script predates blender/modelkit.py and is kept as it was written in the session, so it builds everything
+This script predates the skill's modelkit.py and is kept as it was written in the session, so it builds everything
 with bmesh directly. New build scripts can lean on modelkit for scenes, shapes, cameras and comparison sheets.
 """
 

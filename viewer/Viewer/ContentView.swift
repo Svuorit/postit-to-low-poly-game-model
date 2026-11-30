@@ -24,7 +24,7 @@ struct ContentView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             } else {
-                Text("No models yet.\nExport one with blender/export.sh.")
+                Text("No models yet.\nExport one with export.sh --format swift.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
             }

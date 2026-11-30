@@ -1,12 +1,16 @@
 # postit-to-low-poly-game-model
 
-Turn a paper sketch into a low-poly 3D game model with Claude and Blender, and see it on an iPhone the same day.
+Turn a paper sketch into a low-poly 3D game model with Claude and Blender, and play it the same day.
 
-This is a Claude context package: instructions (`CLAUDE.md`), Blender scripts, an exporter and a small Metal viewer.
-It came out of building an iOS arcade shooter as a designer with Claude Code. Every enemy, boss and prop in that
-game began as a quick drawing on a post-it or squared paper. Claude read the drawing and built the model as a
-Blender script, then rendered it beside the drawing for review. The model went into the game as Swift arrays,
-drawn with glowing outlines and baked shading.
+A Claude Code skill, installable as a plugin. It came out of building an iOS arcade shooter as a designer with
+Claude Code. Every enemy, boss and prop in that game began as a quick drawing on a post-it or squared paper. Claude
+read the drawing and built the model as a Blender script, then rendered it beside the drawing for review. The
+skill exports the result as glTF for any engine, USDZ for Apple's frameworks, or Swift arrays for a Metal renderer.
+
+```
+/plugin marketplace add Svuorit/postit-to-low-poly-game-model
+/plugin install postit-to-low-poly-game-model@svuorit
+```
 
 ![A sketch beside the model built from it](docs/images/spore-launcher.jpg)
 
@@ -14,11 +18,11 @@ drawn with glowing outlines and baked shading.
 
 | If you want to… | Read |
 |---|---|
-| Check that Blender, the exporter and Xcode work | [docs/setup.md](docs/setup.md) |
+| Install the skill and check that Blender works | [docs/setup.md](docs/setup.md) |
 | Know what to say to Claude at each step | [docs/prompts.md](docs/prompts.md) |
-| See the loop as Claude follows it | [CLAUDE.md](CLAUDE.md) |
+| See the loop as Claude follows it | [SKILL.md](skills/postit-to-model/SKILL.md) |
 | See a real model, its script and how the sketch was read | [example/turret](example/turret) |
-| Draw the exported models in your own renderer | [docs/export-format.md](docs/export-format.md) |
+| Draw the Swift export in your own Metal renderer | [swift-format.md](skills/postit-to-model/swift-format.md) |
 | Make sound effects from code | [sound/README.md](sound/README.md) |
 | Ship test builds to TestFlight | [release/README.md](release/README.md) |
 | Avoid the known traps | [docs/lessons.md](docs/lessons.md) |
@@ -35,8 +39,8 @@ drawn with glowing outlines and baked shading.
    "thicker claws", "less fussy".
 5. **The game-size check.** The model is rendered at the size it will be played at (40–60 pt on a phone). This is
    where good-looking close-ups fail.
-6. **Export and run.** One command writes the model to Swift. The viewer app shows it on your phone, animation
-   included.
+6. **Export and play.** One command writes it as glb (Unity, Godot, Unreal, three.js), usdz (Quick Look, RealityKit,
+   SceneKit) or Swift arrays (the repo's Metal viewer), animation included.
 
 | Sketch → model | |
 |---|---|
@@ -54,7 +58,7 @@ but they were flames:
 ![Eye Warden: sketch, front view, game camera](docs/images/eye-warden.jpg)
 
 Both in motion, rendered in Blender from the same files the game's models were exported from. The animation is
-keyframed in Blender, and the exporter samples it the same way for the viewer:
+keyframed in Blender, and the export carries it into the game:
 
 | Siren Warden | Eye Warden |
 |---|---|
@@ -70,48 +74,51 @@ example folder, so you can try the loop on it yourself:
 ## What's inside
 
 ```
-CLAUDE.md               the loop, step by step, for Claude: read this first
-blender/
-  modelkit.py           build helpers: scenes, leaning blocks, profiles from traced outlines, cylinders, bevels,
-                        mirroring, cameras that match the sketch and the game, renders, comparison sheets,
-                        sketch grids, the game-size strip
-  export_swift.py       .blend -> Swift: pieces, colour roles, glowing edges, baked ambient occlusion, pivots,
-  export.sh             sampled animation
-  glow.py, aolib.py     which edges glow; occlusion baked into corners
-  selftest.py           checks Blender, the exporter and the viewer in two seconds
-example/turret/         a real one: the build script from the session and its .blend
-viewer/                 iOS app (SwiftUI + Metal, ~500 lines): turn, zoom, Close-up / Game size, Solid / Neon
-sound/                  sound effects synthesised in Swift, rendered to WAV, balanced by phone loudness
-release/                one-command TestFlight upload and what went wrong on the way
-docs/                   setup, the export format, lessons learned
+skills/postit-to-model/       the skill: what the plugin installs
+  SKILL.md                    the loop, step by step, for Claude
+  scripts/modelkit.py         build helpers: scenes, leaning blocks, profiles from traced outlines, cylinders,
+                              bevels, mirroring, cameras that match the sketch and the game, renders, comparison
+                              sheets, sketch grids, the game-size strip
+  scripts/export.sh           .blend -> glb (default), usdz or Swift, animation included
+  scripts/export_swift.py     the Swift route: pieces, colour roles, baked ambient occlusion, pivots, tracks,
+  scripts/glow.py, aolib.py   optional outline edges
+  scripts/selftest.py         checks Blender and every export in a few seconds
+  swift-format.md             the Swift format and how to draw it
+example/turret/               a real one: the post-it, the build script from the session and its .blend
+viewer/                       iOS app (SwiftUI + Metal): turn, zoom, Close-up / Game size, Solid / Neon
+sound/                        sound effects synthesised in Swift, rendered to WAV, balanced by phone loudness
+release/                      one-command TestFlight upload and what went wrong on the way
+docs/                         setup, prompts for each step, lessons learned
 ```
 
 ## Quick start
 
-You need a Mac with Blender 4.2+ (developed on 5.2), Xcode 16+ and Claude Code. See [docs/setup.md](docs/setup.md)
-for connecting Blender to Claude.
+You need Blender 4.2+ (developed on 5.2) and Claude Code. For building live in your open Blender, connect the
+Blender MCP server ([docs/setup.md](docs/setup.md)). The viewer needs a Mac with Xcode 16+.
+
+1. Install the plugin (the two commands at the top), or copy `skills/postit-to-model` into `~/.claude/skills/`.
+2. Ask Claude to check the setup:
+
+   > Run the postit-to-model selftest.
+
+3. Send a photo of a sketch with a line on what it is and how big it is in your game. Or try the turret's post-it
+   in [example/turret](example/turret).
+
+To run the repo's own example and viewer:
 
 ```bash
-# 1. Check the pipeline: builds, renders and exports a test model
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/selftest.py
-
-# 2. Export the example turret
-blender/export.sh example/turret/turret.blend --scene Turret
-
-# 3. Open the viewer and run it on a simulator or your phone
+S=skills/postit-to-model/scripts
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python $S/selftest.py
+$S/export.sh example/turret/turret.blend --scene Turret                       # -> example/turret/Turret.glb
+$S/export.sh example/turret/turret.blend --scene Turret --format swift --out viewer/Viewer/Models
 open viewer/Viewer.xcodeproj
 ```
 
-Then open Claude Code in this folder and send it a photo of a sketch.
+## House style
 
-## Using it in your own game
-
-- Copy `blender/` and `CLAUDE.md` into your project and point the exporter's `--out` at your sources.
-- Draw the models with your own renderer: the format is plain arrays ([docs/export-format.md](docs/export-format.md)).
-  `viewer/Viewer/Renderer.swift` and `Shaders.metal` show one way to draw them (flat faces, outlines from
-  barycentrics, occlusion).
-- Keep your house style in your build scripts. In the game this came from, every hull leans its walls 20° and
-  colour means one thing (red enemies, orange armour, yellow enemy shots). See [docs/lessons.md](docs/lessons.md).
+Keep your style in your build scripts. In the game this came from, every hull leans its walls 20°, and each colour
+means one thing (red enemies, orange armour, yellow enemy shots). The Metal viewer adds glowing outlines for a neon
+look, but the default look is flat-shaded faces with baked occlusion. See [docs/lessons.md](docs/lessons.md).
 
 ## Why scripts and not hand modelling
 

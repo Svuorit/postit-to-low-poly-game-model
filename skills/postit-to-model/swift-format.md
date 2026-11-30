@@ -1,8 +1,9 @@
 # The exported model format
 
-`blender/export_swift.py` writes one Swift file per model. The file holds plain arrays, so any Metal (or other)
-renderer can use it without a loader. Each file declares `enum <Name>Model { static let model: ExportedModel }`,
-and the types are in `viewer/Viewer/ExportedModel.swift`.
+`scripts/export.sh FILE.blend --format swift --out DIR` writes one Swift file per model. The file holds plain arrays,
+so any Metal (or other) renderer can use it without a loader. Each file declares
+`enum <Name>Model { static let model: ExportedModel }`. The types are in `ExportedModel.swift`, which the exporter
+copies next to the models. `AllModels.swift` lists every model in the folder.
 
 ## Axes and units
 
@@ -48,9 +49,10 @@ matrix shows the whole model as built.
 
     ax ay az   bx by bz   cx cy cz   mask   aoA aoB aoC
 
-- **mask** says which edges glow: 1 = edge b–c, 2 = edge c–a, 4 = edge a–b. An edge glows if it is open, if its
-  faces bend more than 28°, or if it is marked Sharp. Seam turns the glow off. Edges made by triangulating a
-  polygon never glow.
+- **mask** says which edges get an outline line: 1 = edge b–c, 2 = edge c–a, 4 = edge a–b. An edge is outlined if
+  it is open, if its faces bend more than 28°, or if it is marked Sharp. Seam turns it off. Edges made by
+  triangulating a polygon never are. `--no-glow` writes 0 everywhere. The outline is a style (the viewer's Neon
+  look), not something a renderer needs.
 - **ao** is ambient occlusion baked at each corner: 1 = open, 0 = fully hidden. Each corner casts 160 rays over
   its hemisphere against the whole model. `--ao-distance` sets how far an occluder can be (in model units).
   Light parts neither cast nor receive it.
@@ -67,4 +69,4 @@ matrix shows the whole model as built.
 - **Animation.** A piece's matrix at time t is the track's frame at `t × animationFPS`, interpolated between two
   frames. Apply it before the spin.
 
-See `viewer/Viewer/Renderer.swift` and `Shaders.metal`. Together they are about 400 lines.
+See `viewer/Viewer/Renderer.swift` and `Shaders.metal` in the repository. Together they are about 400 lines.

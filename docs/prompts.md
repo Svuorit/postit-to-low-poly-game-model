@@ -1,13 +1,15 @@
 # What to say to Claude
 
 These are prompts for each step of the loop, close to what was actually said while making the game. Claude follows
-`CLAUDE.md` for the how. Your part is to say what the thing is, how big it is, and what's wrong with it. Write in
+the skill (`SKILL.md`) for the how. Your part is to say what the thing is, how big it is, and what's wrong with it. Write in
 whatever language you think in (the originals were in Finnish).
 
 ## 0. Check the setup
 
-> Run the selftest and export the example turret, then build the viewer for the simulator and show me a
-> screenshot.
+> Run the postit-to-model selftest.
+
+> Export the example turret as glb and open it in Quick Look. (Or, in this repository: export it as Swift into
+> the viewer, build the viewer for the simulator and show me a screenshot.)
 
 To practise before using your own drawings, try the turret's original post-it: see
 [example/turret](../example/turret/README.md#try-the-loop-on-it).
@@ -57,11 +59,13 @@ Keep it short and visual, one or two changes a round.
 
 > Make the rotor discs turn about their own centres, the left and right ones in opposite directions.
 
-## 7. Export it and look at it on the phone
+## 7. Export it and look at it where it will be used
 
-> Export it and run the viewer on the simulator. Send me Close-up and Game size screenshots.
+> Export it as glb into Assets/Models, with its animation.
 
-> Build the viewer to my iPhone.
+> Export it as usdz so I can open it on my phone from Files.
+
+> Export it as Swift into the viewer, run it on the simulator and send me Close-up and Game size screenshots.
 
 ## 8. When it isn't working
 

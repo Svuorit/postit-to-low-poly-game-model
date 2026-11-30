@@ -1,0 +1,10 @@
+{
+  "name": "postit-to-low-poly-game-model",
+  "version": "0.2.0",
+  "description": "Turn a paper sketch into a low-poly 3D game model with Claude and Blender: read the sketch, build the model as a script, review it beside the sketch and at game size, export glTF, USDZ or Swift.",
+  "author": { "name": "Sami Vuoritie" },
+  "homepage": "https://github.com/Svuorit/postit-to-low-poly-game-model",
+  "repository": "https://github.com/Svuorit/postit-to-low-poly-game-model",
+  "license": "MIT",
+  "keywords": ["blender", "low-poly", "game-art", "sketch", "3d", "gltf", "usdz", "metal"]
+}
